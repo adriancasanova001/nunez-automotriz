@@ -87,9 +87,16 @@ export async function ajustes(el, _p, ctx) {
           </div>
         </section>` : ''}
 
-        <section class="tarjeta">
-          <h2>Respaldo</h2>
-          <p class="muted">${ctx.nube.configurada() ? 'Los datos se guardan en la nube y en este equipo. Igual puedes descargar una copia.' : 'Por ahora los datos se guardan en este dispositivo. Descarga un respaldo cada semana y guárdalo en Drive.'}</p>
+        <section class="tarjeta" id="respaldos">
+          <h2>Respaldos y recuperación</h2>
+          ${ctx.nube.configurada() ? `
+          <ul class="lista proteccion" id="proteccion"><li><span class="muted">Revisando…</span></li></ul>
+          <div class="acciones" style="margin-top:.6rem">
+            <button class="btn btn-chico" id="b-papelera">🗑️ Papelera</button>
+            <button class="btn btn-chico" id="b-respaldos">📅 Respaldos diarios</button>
+          </div>` : '<p class="muted">Por ahora los datos se guardan en este dispositivo. Descarga un respaldo cada semana y guárdalo en Drive.</p>'}
+          <h3 style="margin-top:1rem">Copia en este equipo</h3>
+          <p class="muted" style="margin-top:-.3rem">Descarga un archivo con todo, para guardarlo donde quieras (Drive, correo, pendrive).</p>
           <div class="acciones">
             <button class="btn btn-negro" id="b-exp">Descargar respaldo</button>
             <label class="btn">Cargar respaldo<input type="file" accept=".json,application/json" class="oculto" id="in-imp"></label>
@@ -151,11 +158,13 @@ export async function ajustes(el, _p, ctx) {
       await ctx.nube.sincronizar(); await pintarInfo(); aviso(ctx.nube.estado.error ? ctx.nube.estado.error : 'Sincronizado', ctx.nube.estado.error ? 'error' : 'ok');
     });
     el.querySelector('#b-salir').addEventListener('click', async () => {
-      const pend = (await db.cola()).length;
-      const msg = pend ? `Hay ${pend} cambio(s) sin subir que se perderán. ¿Cerrar sesión igual?` : '¿Cerrar sesión en este equipo?';
-      if (!(await confirmar(msg))) return;
-      await ctx.nube.salir();
-      location.reload();
+      if (!(await confirmar('¿Cerrar sesión en este equipo? Tus datos quedan guardados en la nube.'))) return;
+      try {
+        await ctx.nube.salir();
+        location.reload();
+      } catch (err) {
+        aviso(err.message, 'error'); // hay cambios sin subir: no se cierra para no perderlos
+      }
     });
   }
 
@@ -213,14 +222,95 @@ export async function ajustes(el, _p, ctx) {
     if (t) editarTecnico(tecnicos.find(x => x.id === t.dataset.tec));
   });
 
-  el.querySelector('#b-exp').addEventListener('click', async () => {
-    const datos = await db.exportar();
+  const descargarJSON = (datos, nombre) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(datos)], { type: 'application/json' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `respaldo-nunez-${new Date().toISOString().slice(0, 10)}.json` });
+    const a = Object.assign(document.createElement('a'), { href: url, download: nombre });
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+
+  el.querySelector('#b-exp').addEventListener('click', async () => {
+    descargarJSON(await db.exportar(), `respaldo-nunez-${new Date().toISOString().slice(0, 10)}.json`);
     aviso('Respaldo descargado');
   });
+
+  // --- Estado de protección de los datos, papelera y respaldos diarios ---
+  if (ctx.nube.configurada()) {
+    const nube = ctx.nube;
+    const pintarProteccion = async () => {
+      const lista = el.querySelector('#proteccion');
+      const pend = (await db.cola()).length;
+      const persistente = await navigator.storage?.persisted?.().catch(() => false);
+      let ultimo = null;
+      try { ultimo = (await nube.listaRespaldos())?.[0] || null; } catch { /* sin internet */ }
+      const e = nube.estado;
+      lista.innerHTML = `
+        <li><span>☁️ Copia en la nube</span><b class="${e.error ? 'txt-mal' : 'txt-ok'}">${e.error ? 'Sin conexión' : e.ultimo ? 'Al día · ' + e.ultimo.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : 'Revisando…'}</b></li>
+        <li><span>⏳ Cambios por subir</span><b class="${pend ? 'txt-mal' : 'txt-ok'}">${pend ? pend + ' (se suben al volver internet)' : 'Ninguno'}</b></li>
+        <li><span>📅 Último respaldo diario</span><b class="${ultimo ? 'txt-ok' : 'txt-mal'}">${ultimo ? new Date(ultimo.fecha + 'T12:00').toLocaleDateString('es-CL') + ' · ' + ultimo.registros + ' datos' : 'Sin datos'}</b></li>
+        <li><span>📱 Datos guardados también en este equipo</span><b class="txt-ok">${persistente ? 'Sí, protegidos' : 'Sí'}</b></li>
+        <li><span>🕘 Versiones anteriores</span><b>Se guardan 6 meses</b></li>`;
+    };
+    pintarProteccion();
+
+    el.querySelector('#b-papelera').addEventListener('click', async () => {
+      const m = modal('Papelera', '<p class="muted">Cargando…</p>');
+      try {
+        const filas = await nube.papelera();
+        m.innerHTML = filas.length ? `
+          <p class="muted" style="margin-top:0">Órdenes borradas en los últimos 60 días. Al restaurarlas vuelven con sus fotos.</p>
+          <ul class="lista">${filas.map(f => `<li><span><b>OT N° ${esc(f.datos?.numero)} · ${esc(f.datos?.vehiculo?.patente || '')}</b><br>
+            <span class="muted">${esc(f.datos?.cliente?.nombre || '')} · borrada el ${new Date(f.borrado_en).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}</span></span>
+            <button class="btn btn-chico btn-rojo" data-restaurar="${f.hid}">Restaurar</button></li>`).join('')}</ul>`
+          : '<p class="vacio">La papelera está vacía.</p>';
+        m.addEventListener('click', async ev => {
+          const b = ev.target.closest('[data-restaurar]');
+          if (!b) return;
+          b.disabled = true; b.textContent = 'Restaurando…';
+          try {
+            const r = await nube.restaurarVersion(Number(b.dataset.restaurar));
+            aviso(`Orden restaurada${r.fotos ? ` con ${r.fotos} foto(s)` : ''}`);
+            m.cerrar(); ctx.navegar('#/orden/' + r.id);
+          } catch (err) { aviso(err.message, 'error'); b.disabled = false; b.textContent = 'Restaurar'; }
+        });
+      } catch (err) { m.innerHTML = `<p class="txt-mal">${esc(err.message)}</p>`; }
+    });
+
+    el.querySelector('#b-respaldos').addEventListener('click', async () => {
+      const m = modal('Respaldos diarios', '<p class="muted">Cargando…</p>');
+      // Convierte un respaldo de la nube al formato de "Cargar respaldo"
+      const aFormatoApp = (filas, fecha) => {
+        const datos = { app: 'nunez-automotriz', version: 1, fecha, origen: 'respaldo-diario' };
+        for (const f of filas) (datos[f.tabla] = datos[f.tabla] || []).push({ ...f.datos, id: f.id });
+        return datos;
+      };
+      try {
+        const lista = await nube.listaRespaldos();
+        m.innerHTML = `
+          <p class="muted" style="margin-top:0">Cada noche se guarda una copia completa de todo. Se guardan los últimos 30 días y el primer día de cada mes por 2 años.</p>
+          ${lista.length ? `<ul class="lista">${lista.map(r => `<li><span><b>${new Date(r.fecha + 'T12:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b><br><span class="muted">${r.registros} datos</span></span>
+            <span class="acciones"><button class="btn btn-chico" data-bajar="${r.fecha}">Descargar</button><button class="btn btn-chico" data-volver="${r.fecha}">Restaurar</button></span></li>`).join('')}</ul>`
+          : '<p class="vacio">Aún no hay respaldos. El primero se crea esta noche.</p>'}`;
+        m.addEventListener('click', async ev => {
+          const bajar = ev.target.closest('[data-bajar]');
+          const volver = ev.target.closest('[data-volver]');
+          const fecha = (bajar || volver)?.dataset.bajar || (bajar || volver)?.dataset.volver;
+          if (!fecha) return;
+          try {
+            const filas = await nube.obtenerRespaldo(fecha);
+            const datos = aFormatoApp(filas || [], fecha);
+            if (bajar) { descargarJSON(datos, `respaldo-nunez-${fecha}.json`); aviso('Respaldo descargado'); return; }
+            if (!(await confirmar(`¿Volver los datos a como estaban el ${new Date(fecha + 'T12:00').toLocaleDateString('es-CL')}?\n\nLas órdenes y datos de ese día vuelven a su estado de entonces. Lo creado después se mantiene. Antes de restaurar se descargará una copia de cómo está todo ahora, por si acaso.`))) return;
+            descargarJSON(await db.exportar(), `respaldo-antes-de-restaurar-${new Date().toISOString().slice(0, 10)}.json`);
+            await db.importar(datos);
+            await nube.sincronizar();
+            await ctx.recargarConfig();
+            aviso('Datos restaurados'); m.cerrar(); ctx.refrescar();
+          } catch (err) { aviso(err.message || 'No se pudo', 'error'); }
+        });
+      } catch (err) { m.innerHTML = `<p class="txt-mal">${esc(err.message)}</p>`; }
+    });
+  }
   el.querySelector('#in-imp').addEventListener('change', async ev => {
     const archivo = ev.target.files[0];
     if (!archivo) return;

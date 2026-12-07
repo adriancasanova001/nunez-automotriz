@@ -99,13 +99,13 @@ export function iniciarVista() {
 // ---------- Actualizaciones ----------
 let registro = null;
 
-function mostrarAvisoActualizacion(trabajador) {
+export function mostrarAvisoActualizacion(trabajador) {
   if (document.getElementById('aviso-actualizacion')) return;
   const el = document.createElement('div');
   el.id = 'aviso-actualizacion';
   el.className = 'aviso-actualizacion';
   el.setAttribute('role', 'status');
-  el.innerHTML = `<span><b>Hay una actualización</b><br><span class="muted">Mejoras nuevas en la app</span></span>
+  el.innerHTML = `<span><b>Hay una actualización</b><br><span class="muted">Tus datos no se tocan</span></span>
     <button class="btn btn-rojo btn-chico" type="button">Actualizar</button>`;
   el.querySelector('button').addEventListener('click', () => {
     el.querySelector('button').disabled = true;

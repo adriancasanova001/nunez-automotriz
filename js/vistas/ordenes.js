@@ -1,6 +1,6 @@
 // Órdenes de trabajo: lista, formulario (nueva/editar) y detalle.
 import { db, nuevoId } from '../db.js';
-import { siguienteNumeroOrden, descargarFoto, crearSeguimiento, configurada } from '../nube.js';
+import { siguienteNumeroOrden, descargarFoto, crearSeguimiento, configurada, versiones, restaurarVersion, sincronizar } from '../nube.js';
 import { extras, bannerAprobacion, marcarAprobacionVista, descontarStock } from './orden-extras.js';
 import {
   ETAPAS, etapa, esc, pesos, fecha, hoyISO, patente, enlaceWsp, comprimirFoto, dataUrlAArchivo,
@@ -236,6 +236,7 @@ export async function detalle(el, [id], ctx) {
       <button class="btn" id="b-compartir">Enviar fotos</button>
       <a class="btn" href="#/imprimir/${o.id}">PDF / Imprimir</a>
       <a class="btn" href="#/orden/${o.id}/editar">Editar datos</a>
+      ${configurada() ? '<button class="btn" id="b-versiones">Versiones anteriores</button>' : ''}
       <button class="btn" id="b-borrar" style="margin-left:auto">Eliminar</button>
     </div>
     ${bannerAprobacion(o)}
@@ -544,6 +545,35 @@ export async function detalle(el, [id], ctx) {
     }
   });
 
+  // --- Versiones anteriores de la orden (respaldo automático en la nube) ---
+  el.querySelector('#b-versiones')?.addEventListener('click', async () => {
+    const m = modal('Versiones anteriores', '<p class="muted">Cargando…</p>');
+    try {
+      await sincronizar();
+      const lista = await versiones('ordenes', o.id);
+      m.innerHTML = lista.length ? `
+        <p class="muted" style="margin-top:0">La app guarda cómo estaba esta orden antes de cada cambio (una versión cada 10 minutos como máximo, por 6 meses). Si algo se cambió o borró por error, vuelve a una versión anterior.</p>
+        <ul class="lista">${lista.map(vr => {
+          const d = vr.datos || {};
+          const t = totales(d, ctx.config);
+          return `<li><span><b>${fecha(vr.version_de || vr.guardado, true)}</b><br>
+            <span class="muted">${esc(etapa(d.etapa).nombre)} · ${(d.presupuesto?.items || []).length} ítem(s) · total ${pesos(t.total)}${(d.pagos || []).length ? ` · ${d.pagos.length} pago(s)` : ''}</span></span>
+            <button class="btn btn-chico" data-hid="${vr.hid}">Restaurar</button></li>`;
+        }).join('')}</ul>`
+        : '<p class="vacio">Todavía no hay versiones anteriores de esta orden. Se guardan solas a medida que se modifica.</p>';
+      m.addEventListener('click', async ev => {
+        const b = ev.target.closest('[data-hid]');
+        if (!b) return;
+        if (!(await confirmar('¿Volver esta orden a esa versión? La versión de ahora también queda guardada, por si quieres volver.'))) return;
+        b.disabled = true; b.textContent = 'Restaurando…';
+        try {
+          await restaurarVersion(Number(b.dataset.hid));
+          aviso('Orden restaurada'); m.cerrar(); ctx.refrescar();
+        } catch (err) { aviso(err.message, 'error'); b.disabled = false; b.textContent = 'Restaurar'; }
+      });
+    } catch (err) { m.innerHTML = `<p class="txt-mal">${esc(err.message)}</p>`; }
+  });
+
   // --- Secciones extra: caja, mantención, recepción, historial del vehículo ---
   extras(el.querySelector('#extras'), o, ctx, guardar);
   marcarAprobacionVista(o);
@@ -571,7 +601,7 @@ export async function detalle(el, [id], ctx) {
 
   // --- Borrar ---
   el.querySelector('#b-borrar').addEventListener('click', async () => {
-    if (!(await confirmar(`¿Eliminar la orden N° ${o.numero} y sus fotos? No se puede deshacer.`))) return;
+    if (!(await confirmar(`¿Eliminar la orden N° ${o.numero} y sus fotos?${configurada() ? ' Podrás recuperarla durante 60 días desde Ajustes → Papelera.' : ' No se puede deshacer.'}`))) return;
     await db.borrarFotosDeOrden(o.id);
     await db.borrar('ordenes', o.id);
     aviso('Orden eliminada');

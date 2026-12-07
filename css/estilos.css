@@ -391,8 +391,16 @@ textarea { min-height: 84px; resize: vertical; }
   border-radius: 16px; box-shadow: 0 16px 50px rgb(0 0 0 / .35), 0 0 0 1px rgb(var(--acento-rgb) / .25);
   -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); animation: aparecer .3s ease both;
 }
-.aviso-actualizacion > span { flex: 1; font-size: .92rem; line-height: 1.3; }
+.aviso-actualizacion > span { flex: 1; font-size: .92rem; line-height: 1.3; min-width: 0; }
+.aviso-actualizacion .btn { flex: 0 0 auto; }
 html[data-vista="pc"] .aviso-actualizacion, html[data-vista="tablet"] .aviso-actualizacion { bottom: 1.5rem; left: auto; right: 1.5rem; transform: none; }
+/* Celular: franja de todo el ancho bajo la barra superior, siempre visible y fácil de tocar */
+html[data-vista="celular"] .aviso-actualizacion {
+  top: calc(var(--alto-barra) + env(safe-area-inset-top) + .5rem); bottom: auto; left: .6rem; right: .6rem;
+  width: auto; transform: none; padding: .85rem .85rem .85rem 1rem; gap: .75rem;
+  border-left: 4px solid var(--acento);
+}
+html[data-vista="celular"] .aviso-actualizacion .btn { min-height: 44px; padding: .5rem 1rem; font-size: .95rem; }
 
 /* Selectores en Ajustes (pantalla, tema, fondo) */
 .opciones-vista { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; }
@@ -410,6 +418,10 @@ html[data-vista="pc"] .aviso-actualizacion, html[data-vista="tablet"] .aviso-act
 .colores input:checked + i { border-color: var(--texto); transform: scale(1.06); }
 .colores input:checked ~ span { color: var(--texto); font-weight: 700; }
 .colores input:focus-visible + i { outline: 2px solid var(--celeste); outline-offset: 3px; }
+
+/* Estado de protección de datos */
+.proteccion li { padding: .55rem 0; font-size: .9rem; }
+.proteccion li b { text-align: right; font-size: .86rem; }
 
 /* Ayuda */
 .btn-ayuda {

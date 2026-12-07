@@ -57,11 +57,33 @@ export async function entrar(correo, clave) {
   return data.session;
 }
 
+// Cerrar sesión: primero se sube todo lo pendiente. Si algo no se pudo subir, NO se borra nada del equipo.
 export async function salir() {
+  await sincronizar();
+  const pendientes = (await db.cola()).length;
+  if (pendientes) throw new Error(`Hay ${pendientes} cambio(s) que aún no se suben a la nube. Conéctate a internet y vuelve a intentarlo.`);
   const c = await cliente();
   if (canal) { await c.removeChannel(canal); canal = null; }
   await c.auth.signOut();
   await db.borrarTodoLocal();
+}
+
+// ---------- Respaldos y recuperación ----------
+async function rpc(nombre, args) {
+  if (!configurada()) throw new Error('La nube no está configurada.');
+  const c = await cliente();
+  const { data, error } = await c.rpc(nombre, args);
+  if (error) throw new Error(traducirError(error.message));
+  return data;
+}
+export const papelera = () => rpc('papelera');
+export const versiones = (tabla, id) => rpc('versiones', { p_tabla: tabla, p_id: id });
+export const listaRespaldos = () => rpc('lista_respaldos');
+export const obtenerRespaldo = fecha => rpc('obtener_respaldo', { p_fecha: fecha });
+export async function restaurarVersion(hid) {
+  const r = await rpc('restaurar_version', { p_hid: hid });
+  await sincronizar(); // baja la versión restaurada a este equipo
+  return r;
 }
 
 function traducirError(msg) {
@@ -124,9 +146,8 @@ async function subirCola(c) {
           await db.guardarLocal('ordenes', { ...local, aprobacion: remota });
         }
       }
-    } else if (item.tabla === 'fotos') {
-      await c.storage.from(BUCKET).remove([rutaFoto(item.id)]);
     }
+    // Las fotos borradas NO se eliminan del almacenamiento: así se pueden recuperar desde la papelera.
     const { error } = await c.from('registros').upsert({ tabla: item.tabla, id: item.id, datos, borrado: item.borrado });
     if (error) throw error;
     await db.quitarDeCola(item.clave);
