@@ -3,6 +3,7 @@
 import { db } from './db.js';
 import { descargarFoto } from './nube.js';
 import { etapa, totales, pesos, fecha } from './util.js';
+import { VISTAS_AUTO, numerarDanos, textoDano, pngVista } from './vistas/danos.js';
 
 export const TIPOS_DOC = {
   ingreso: { titulo: 'Orden de ingreso', archivo: 'Orden-de-ingreso' },
@@ -182,6 +183,31 @@ export async function generarPDF(tipo, o, ctx) {
       const alto = filaDato('Observaciones', rec.observaciones, M + col, 2 * col - 4);
       y += Math.max(11, alto + 6);
     }
+
+    // Daños marcados en el esquema del vehículo
+    const danos = rec.danos || [];
+    if (danos.length) {
+      tituloSeccion(`Daños marcados (${danos.length})`);
+      const { lista, numeros } = numerarDanos(danos);
+      const vistas = VISTAS_AUTO.filter(v => danos.some(d => d.vista === v.id));
+      const gap = 4, caja = Math.min(44, (ANCHO - gap * (vistas.length - 1)) / vistas.length), altoCaja = 30;
+      espacio(altoCaja + 8);
+      for (let i = 0; i < vistas.length; i++) {
+        const img = await pngVista(vistas[i].id, danos, numeros);
+        if (!img) continue;
+        const escala = Math.min(caja / img.ancho, altoCaja / img.alto);
+        const w = img.ancho * escala, h = img.alto * escala;
+        const x = M + i * (caja + gap);
+        doc.addImage(img.datos, 'JPEG', x + (caja - w) / 2, y + (altoCaja - h) / 2, w, h);
+        texto(vistas[i].nombre, x + caja / 2, y + altoCaja + 3.5, { tam: 7.5, color: GRIS, alinear: 'center' });
+      }
+      y += altoCaja + 8;
+      for (const d of lista) {
+        espacio(6);
+        y += texto(`${numeros.get(d.id)}. ${textoDano(d)}`, M, y, { tam: 9, ancho: ANCHO }) + 1;
+      }
+      y += 1;
+    }
   }
 
   // --- Diagnóstico ---
@@ -262,7 +288,8 @@ export async function generarPDF(tipo, o, ctx) {
     espacio(36);
     y += 3;
     if (tipo === 'ingreso' && rec.firma) {
-      doc.addImage(rec.firma, 'PNG', M, y, 60, 20);
+      const firma = await reducir(rec.firma, 600, 3, 0.9); // a JPEG (el PNG pesa mucho dentro del PDF)
+      if (firma) doc.addImage(firma.datos, 'JPEG', M, y, 60, 20);
     }
     y += 22;
     doc.setDrawColor(...GRIS); doc.line(M, y, M + 70, y); doc.line(W - M - 70, y, W - M, y);

@@ -208,6 +208,7 @@ export async function formulario(el, [id], ctx) {
       if (cita) { cita.ordenId = o2.id; await db.guardar('citas', cita); }
     }
     aviso(orden ? 'Cambios guardados' : `Orden N° ${o2.numero} abierta`);
+    if (!orden) sessionStorage.setItem('recienAbierta', o2.id);
     ctx.navegar('#/orden/' + o2.id);
   });
 }
@@ -253,7 +254,9 @@ export async function detalle(el, [id], ctx) {
       ${o.etapa === 'cliente_rep' && o.fechaRegreso ? `<p class="muted" style="margin-top:.6rem">El cliente vuelve con el vehículo el <b>${fecha(o.fechaRegreso)}</b>.</p>` : ''}
     </section>
 
-    <h2 class="paso-orden"><span>1</span> Ingreso</h2>
+    <h2 class="paso-orden"><span>1</span> Ingreso
+      <label class="btn btn-negro btn-chico" style="margin-left:auto">📷 Tomar foto<input type="file" accept="image/*" capture="environment" multiple class="oculto" id="in-camara-ingreso"></label>
+    </h2>
     <div class="grilla grilla-2">
       <section class="tarjeta">
         <h2>Cliente y vehículo</h2>
@@ -412,6 +415,7 @@ export async function detalle(el, [id], ctx) {
     aviso(`${archivos.length} foto(s) guardada(s)`);
   };
   el.querySelector('#in-camara').addEventListener('change', ev => subir(ev.target));
+  el.querySelector('#in-camara-ingreso').addEventListener('change', ev => subir(ev.target));
   el.querySelector('#in-galeria').addEventListener('change', ev => subir(ev.target));
   galeria.addEventListener('click', async ev => {
     const borrar = ev.target.closest('[data-borrar]');
@@ -695,9 +699,17 @@ export async function detalle(el, [id], ctx) {
 
   // --- Secciones extra: caja, mantención, recepción, historial del vehículo ---
   // La recepción (estado del vehículo y firma) va junto al ingreso, antes de las fotos
-  extras(el.querySelector('#extras'), o, ctx, guardar).then(() => {
+  extras(el.querySelector('#extras'), o, ctx, guardar, () => pintarFotos()).then(() => {
     const rec = el.querySelector('#f-rec')?.closest('section');
     if (rec) el.querySelector('#lugar-recepcion').appendChild(rec);
+    // Orden recién abierta: llevar directo a la recepción para sacar fotos y marcar daños
+    if (sessionStorage.getItem('recienAbierta') === o.id) {
+      sessionStorage.removeItem('recienAbierta');
+      setTimeout(() => {
+        el.querySelector('#lugar-recepcion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        aviso('Ahora toma las fotos y marca los daños del vehículo');
+      }, 400);
+    }
   });
   marcarAprobacionVista(o);
 

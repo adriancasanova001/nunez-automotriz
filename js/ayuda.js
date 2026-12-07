@@ -100,12 +100,14 @@ export const TEMAS_AYUDA = [
     ruta: 'orden',
     resumen: 'Deja constancia de cómo llegó el auto, con la firma del cliente.',
     pasos: [
-      'En la orden, baja hasta <b>Recepción del vehículo</b>.',
-      'Marca el nivel de combustible y lo que corresponda (rayones, abolladuras, testigos encendidos, rueda de repuesto, etc.).',
+      'Al abrir una orden, la app te lleva directo a la <b>Recepción del vehículo</b>. El botón <b>📷 Tomar foto</b> del paso 1 abre la cámara al tiro.',
+      '<b>Daños:</b> elige la vista del auto (Frente, Lado izquierdo, Lado derecho, Atrás, Techo) y <b>toca la pieza dañada</b> (parabrisas, capó, parachoque, puertas, focos, llantas…). Elige el tipo (rayón, abolladura, quebrado, pintura, faltante) y, si quieres, saca una foto de ese daño.',
+      'Cada daño queda con un número en el dibujo y en la lista. Toca un número para cambiarlo o quitarlo.',
+      'Marca el nivel de combustible y lo que corresponda (testigos encendidos, rueda de repuesto, documentos, etc.).',
       'Anota objetos de valor y observaciones.',
       'Pide al cliente que <b>firme con el dedo</b> en el recuadro blanco y toca <b>Guardar recepción</b>.',
     ],
-    consejos: ['La recepción y la firma salen en el PDF de la orden.'],
+    consejos: ['Los dibujos con los daños marcados, la lista, las fotos y la firma salen en el PDF de la orden de ingreso.'],
   },
   {
     id: 'caja',

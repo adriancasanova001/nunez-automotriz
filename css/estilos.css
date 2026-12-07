@@ -429,6 +429,19 @@ details.paso-plegable > summary::after { content: '▾'; margin-left: auto; colo
 details.paso-plegable:not([open]) > summary { padding: .9rem 1rem; border: 1px dashed var(--gris-200); border-radius: var(--radio); background: var(--gris-100); }
 details.paso-plegable:not([open]) > summary::after { transform: rotate(-90deg); }
 
+/* Esquema del vehículo para marcar daños */
+.esquema-caja { margin-top: .6rem; border-radius: var(--radio-chico); border: 1px solid var(--gris-200); background: rgb(var(--tinta-rgb) / .02); padding: .8rem; display: flex; justify-content: center; }
+.esquema-caja svg { width: 100%; max-width: 460px; height: auto; max-height: 360px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.esquema-caja .zona { cursor: pointer; transition: fill .15s; }
+.esquema-caja .zona:hover { fill: rgb(var(--acento-rgb) / .22); }
+.esquema-caja .marca { cursor: pointer; }
+.lista-danos { margin: .6rem 0 0; padding-left: 1.2rem; font-size: .9rem; line-height: 1.6; }
+.lista-danos li { cursor: pointer; list-style: none; margin-left: -1.2rem; padding: .2rem 0; }
+.lista-danos li b { color: #e10600; margin-right: .2rem; }
+.cuenta-vista { color: inherit; font-weight: 800; }
+#vistas-auto { margin-bottom: .2rem; }
+.paso-orden .btn { font-size: .85rem; }
+
 /* Estado de protección de datos */
 .proteccion li { padding: .55rem 0; font-size: .9rem; }
 .proteccion li b { text-align: right; font-size: .86rem; }

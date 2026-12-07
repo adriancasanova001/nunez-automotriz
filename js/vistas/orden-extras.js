@@ -2,6 +2,7 @@
 // próxima mantención, historial del vehículo, respuesta del cliente y descuento de stock.
 import { db, nuevoId } from '../db.js';
 import { esc, pesos, fecha, hoyISO, etapa, totales, aviso, modal, confirmar, datosFormulario } from '../util.js';
+import { montarDanos } from './danos.js';
 
 export const FORMAS_PAGO = ['Efectivo', 'Transferencia', 'Débito', 'Crédito', 'Otro'];
 
@@ -53,7 +54,7 @@ export async function descontarStock(o) {
 }
 
 // ---------- Secciones ----------
-export async function extras(cont, o, ctx, guardar) {
+export async function extras(cont, o, ctx, guardar, alCambiarFotos) {
   const todas = await db.todos('ordenes');
   const pat = o.vehiculo?.patente;
   const anteriores = todas.filter(x => x.id !== o.id && pat && x.vehiculo?.patente === pat).sort((a, b) => b.creada.localeCompare(a.creada));
@@ -88,6 +89,7 @@ export async function extras(cont, o, ctx, guardar) {
     <section class="tarjeta">
       <div class="cab-vista" style="margin-bottom:.4rem"><h2 style="margin:0">Recepción del vehículo</h2>
         ${rec.firma ? `<span class="chip" style="background:var(--verde)">Firmada ${fecha(rec.fechaFirma, true)}</span>` : '<span class="chip" style="background:#52525b">Sin firma</span>'}</div>
+      <div id="danos-auto"></div>
       <form id="f-rec">
         <div class="campo"><label>Combustible</label>
           <div class="segmentos">${COMBUSTIBLE.map(n => `<label><input type="radio" name="combustible" value="${n}" ${rec.combustible === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
@@ -123,6 +125,9 @@ export async function extras(cont, o, ctx, guardar) {
           <td class="num">${pesos(totales(x, ctx.config).total)}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="muted" style="margin:0">Es la primera vez que este vehículo viene al taller.</p>'}
     </section>`;
+
+  // --- Esquema del vehículo para marcar daños ---
+  montarDanos(cont.querySelector('#danos-auto'), o, guardar, alCambiarFotos);
 
   // --- Caja ---
   const cajaCuerpo = cont.querySelector('#caja-cuerpo');
