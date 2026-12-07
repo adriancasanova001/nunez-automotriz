@@ -1,6 +1,6 @@
 // Punto de entrada: inicio de sesión, base de datos, sincronización y pantallas (#/...).
 import { db, sembrar } from './db.js';
-import { aviso, esc } from './util.js';
+import { aviso, esc, modal } from './util.js';
 import * as nube from './nube.js';
 import { iniciarVista, iniciarActualizaciones } from './vista.js';
 
@@ -82,6 +82,7 @@ function pantallaLogin() {
         <p class="muted" id="l-error" role="alert"></p>
         <button class="btn btn-rojo" type="submit" style="width:100%">Entrar</button>
       </form>
+      <p><a href="guia.html" target="_blank" rel="noopener">¿Cómo se usa la app? Ver guía</a></p>
     </div>`;
   vista.querySelector('#f-login').addEventListener('submit', async ev => {
     ev.preventDefault();
@@ -108,7 +109,22 @@ async function arrancar() {
   if (nube.configurada()) nube.iniciarAuto();
 }
 
+// ---------- Ayuda ----------
+async function abrirAyuda() {
+  const { TEMAS_AYUDA, temasDePantalla, htmlTema } = await import('./ayuda.js');
+  const propios = temasDePantalla(location.hash);
+  const otros = TEMAS_AYUDA.filter(t => !propios.includes(t));
+  modal('Ayuda', `
+    ${propios.map((t, i) => `<details class="ayuda-tema" ${i === 0 ? 'open' : ''}><summary>${esc(t.titulo)}</summary>${htmlTema(t)}</details>`).join('')}
+    <h3 style="margin:1.1rem 0 .5rem">Otros temas</h3>
+    ${otros.map(t => `<details class="ayuda-tema"><summary>${esc(t.titulo)}</summary>${htmlTema(t)}</details>`).join('')}
+    <div class="acciones" style="margin-top:1rem">
+      <a class="btn btn-rojo" href="guia.html" target="_blank" rel="noopener">Abrir guía completa</a>
+    </div>`);
+}
+
 async function iniciar() {
+  document.getElementById('b-ayuda')?.addEventListener('click', abrirAyuda);
   window.addEventListener('hashchange', mostrar);
   window.addEventListener('online', () => pintarEstado(nube.estado));
   window.addEventListener('offline', () => pintarEstado(nube.estado));

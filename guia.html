@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Guía de uso · App Núñez Automotriz</title>
+  <meta name="description" content="Cómo usar la app de gestión del taller Núñez Automotriz: órdenes, presupuestos, agenda, repuestos e informes.">
+  <meta name="theme-color" content="#0a0a0d">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="img/icono-96.png">
+  <script>
+    // Misma apariencia que eligió el usuario en la app (o la del teléfono)
+    (function () {
+      var h = document.documentElement, ls = localStorage;
+      var t = ls.getItem('nunez-tema') || 'auto';
+      h.dataset.tema = t !== 'auto' ? t : (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+      var a = ls.getItem('nunez-acento'); if (a) h.dataset.acento = a;
+      h.dataset.fondo = ls.getItem('nunez-fondo') || 'suave';
+    })();
+  </script>
+  <link rel="stylesheet" href="css/estilos.css?v=13">
+</head>
+<body class="publica guia">
+  <header class="barra">
+    <a class="marca" href="./"><img src="img/icono-192.png" alt="" width="38" height="38"><span><b>NÚÑEZ</b> <em>AUTOMOTRIZ</em></span></a>
+    <a class="btn btn-rojo btn-chico" href="./">Abrir la app</a>
+  </header>
+  <main>
+    <div class="cab-vista">
+      <div>
+        <h1>Guía de uso de la app</h1>
+        <p>Todo lo que puedes hacer, paso a paso. Dentro de la app, el botón <b>?</b> de arriba muestra la ayuda de la pantalla en que estás.</p>
+      </div>
+    </div>
+    <nav class="tarjeta indice" aria-label="Índice de la guía"><h2>Índice</h2><ol id="indice"></ol></nav>
+    <div id="temas"></div>
+    <p class="muted" style="text-align:center;margin:2rem 0 1rem">¿Dudas o algo no funciona? Escríbele a Adrián.</p>
+  </main>
+  <script type="module">
+    import { TEMAS_AYUDA, htmlTema } from './js/ayuda.js?v=1';
+    document.getElementById('indice').innerHTML = TEMAS_AYUDA.map(t => `<li><a href="#${t.id}">${t.titulo}</a></li>`).join('');
+    document.getElementById('temas').innerHTML = TEMAS_AYUDA.map((t, i) => `
+      <section class="tarjeta tema-guia" id="${t.id}">
+        <h2><span class="num-tema">${i + 1}</span>${t.titulo}</h2>
+        ${htmlTema(t)}
+      </section>`).join('');
+    if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  </script>
+</body>
+</html>

@@ -411,6 +411,36 @@ html[data-vista="pc"] .aviso-actualizacion, html[data-vista="tablet"] .aviso-act
 .colores input:checked ~ span { color: var(--texto); font-weight: 700; }
 .colores input:focus-visible + i { outline: 2px solid var(--celeste); outline-offset: 3px; }
 
+/* Ayuda */
+.btn-ayuda {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--gris-200); background: var(--gris-100);
+  color: var(--texto); font: inherit; font-weight: 800; font-size: 1.05rem; cursor: pointer; flex: 0 0 auto;
+  transition: background .2s, border-color .2s;
+}
+.btn-ayuda:hover { background: rgb(var(--acento-rgb) / .15); border-color: var(--acento); }
+html.tactil .btn-ayuda { width: 40px; height: 40px; }
+.ayuda-tema { border: 1px solid var(--gris-200); border-radius: var(--radio-chico); margin-bottom: .5rem; background: var(--gris-100); }
+.ayuda-tema summary { cursor: pointer; padding: .8rem 1rem; font-weight: 700; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.ayuda-tema summary::-webkit-details-marker { display: none; }
+.ayuda-tema summary::after { content: '+'; font-size: 1.2rem; color: var(--acento-texto); }
+.ayuda-tema[open] summary::after { content: '−'; }
+.ayuda-tema > :not(summary) { margin-left: 1rem; margin-right: 1rem; }
+.ayuda-tema[open] { padding-bottom: .8rem; }
+.ayuda-pasos { padding-left: 1.3rem; margin: .4rem 0 .6rem; line-height: 1.55; }
+.ayuda-pasos li { margin-bottom: .45rem; }
+.ayuda-pasos li::marker { color: var(--acento-texto); font-weight: 800; }
+.ayuda-consejo { background: rgb(var(--acento-rgb) / .08); border: 1px solid rgb(var(--acento-rgb) / .22); border-radius: var(--radio-chico); padding: .65rem .85rem; font-size: .9rem; line-height: 1.5; }
+body.guia main { max-width: 820px; }
+.indice ol { columns: 2; column-gap: 1.5rem; padding-left: 1.2rem; margin: 0; line-height: 1.9; }
+@media (max-width: 560px) { .indice ol { columns: 1; } }
+.tema-guia { scroll-margin-top: calc(var(--alto-barra) + 12px); }
+.num-tema { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--grad-rojo); color: #fff; font-size: .85rem; margin-right: .55rem; vertical-align: 2px; }
+@media print {
+  body.guia { background: #fff !important; color: #111; }
+  body.guia .tarjeta { box-shadow: none; border: 1px solid #ddd; background: #fff; break-inside: avoid; }
+  body.guia h1 { color: #111; background: none; }
+}
+
 /* Avisos */
 .aviso { position: fixed; z-index: 60; left: 50%; bottom: 100px; transform: translate(-50%, 20px); opacity: 0; transition: .25s; background: var(--aviso-bg); color: #fff; padding: .75rem 1.15rem; border-radius: 14px; max-width: 90vw; font-weight: 600; }
 .aviso.visible { opacity: 1; transform: translate(-50%, 0); }
