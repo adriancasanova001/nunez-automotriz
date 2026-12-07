@@ -2,6 +2,7 @@
 import { db, nuevoId } from '../db.js';
 import { siguienteNumeroOrden, descargarFoto, crearSeguimiento, configurada, versiones, restaurarVersion, sincronizar } from '../nube.js';
 import { extras, bannerAprobacion, marcarAprobacionVista, descontarStock } from './orden-extras.js';
+import { montarDanos } from './danos.js';
 import { TIPOS_DOC, documentoSugerido, mensajeCliente, generarPDF, compartir, puedeCompartirArchivos, descargarArchivo, copiarTexto, precargarPDF } from '../documentos.js';
 import {
   ETAPAS, etapa, esc, pesos, fecha, hoyISO, patente, enlaceWsp, comprimirFoto, dataUrlAArchivo,
@@ -154,11 +155,50 @@ export async function formulario(el, [id], ctx) {
         </div>
       </section>
 
+      ${orden ? '' : `
+      <section class="tarjeta">
+        <h2>Fotos y daños al recibir</h2>
+        <p class="muted" style="margin-top:-.4rem">Saca las fotos del vehículo y toca en el dibujo el punto exacto de cada daño. Se guardan al abrir la orden.</p>
+        <div class="acciones" style="margin-bottom:.6rem">
+          <label class="btn btn-negro">📷 Tomar foto<input type="file" accept="image/*" capture="environment" multiple class="oculto" id="n-camara"></label>
+          <label class="btn">🖼️ Desde galería<input type="file" accept="image/*" multiple class="oculto" id="n-galeria"></label>
+        </div>
+        <div class="galeria" id="n-fotos"><p class="muted">Aún no hay fotos.</p></div>
+        <div id="n-danos" style="margin-top:1rem"></div>
+      </section>`}
+
       <div class="acciones">
         <button class="btn btn-rojo" type="submit">${orden ? 'Guardar cambios' : 'Abrir orden'}</button>
         <a class="btn" href="${orden ? '#/orden/' + orden.id : '#/ordenes'}">Cancelar</a>
       </div>
     </form>`;
+
+  // --- Orden nueva: fotos y daños en la misma pantalla (se guardan al abrir la orden) ---
+  const borrador = { id: nuevoId(), etapa: 'ingreso', recepcion: { danos: [] } };
+  const fotosNuevas = [];
+  if (!orden) {
+    const galeriaN = el.querySelector('#n-fotos');
+    const pintarN = () => {
+      galeriaN.innerHTML = fotosNuevas.length ? fotosNuevas.map((d, i) => `
+        <figure><img src="${d}" alt="Foto ${i + 1}"><button type="button" class="borrar-foto" data-quitar-n="${i}" aria-label="Quitar foto">✕</button></figure>`).join('')
+        : '<p class="muted">Aún no hay fotos.</p>';
+    };
+    const agregar = async input => {
+      for (const a of [...input.files]) {
+        try { fotosNuevas.push(await comprimirFoto(a)); } catch { aviso('No se pudo leer una foto', 'error'); }
+      }
+      input.value = '';
+      pintarN();
+    };
+    el.querySelector('#n-camara').addEventListener('change', ev => agregar(ev.target));
+    el.querySelector('#n-galeria').addEventListener('change', ev => agregar(ev.target));
+    galeriaN.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-quitar-n]');
+      if (b) { fotosNuevas.splice(Number(b.dataset.quitarN), 1); pintarN(); }
+    });
+    // El esquema guarda en memoria hasta abrir la orden; la foto de un daño se guarda al tiro con el id del borrador
+    montarDanos(el.querySelector('#n-danos'), borrador, async () => {});
+  }
 
   // Al escribir una patente conocida, rellena el resto
   const inpPat = el.querySelector('#pat');
@@ -189,6 +229,8 @@ export async function formulario(el, [id], ctx) {
       config.proximoNumero = numero + 1;
       await db.guardar('config', config);
       o2 = {
+        id: borrador.id, // mismo id del borrador: así las fotos de daños ya quedan asociadas
+        recepcion: borrador.recepcion,
         numero, creada: ahora, etapa: 'ingreso',
         historial: [{ etapa: 'ingreso', fecha: ahora, nota: 'Orden abierta' }],
         presupuesto: { conIva: true, descuento: 0, items: [] }, // el presupuesto se arma después del diagnóstico
@@ -202,6 +244,11 @@ export async function formulario(el, [id], ctx) {
       fechaCompromiso: f.fechaCompromiso || null,
     });
     await db.guardar('ordenes', o2);
+    if (!orden) {
+      for (const [i, datos] of fotosNuevas.entries()) {
+        await db.guardar('fotos', { ordenId: o2.id, datos, fecha: new Date(Date.now() + i).toISOString(), etapa: 'ingreso' });
+      }
+    }
     await db.guardar('vehiculos', { ...veh, id: veh.patente, cliente: cli });
     if (desdeCita?.id) {
       const cita = await db.obtener('citas', desdeCita.id);
