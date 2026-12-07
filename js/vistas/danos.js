@@ -12,76 +12,108 @@ export const TIPOS_DANO = [
   { id: 'otro', nombre: 'Otro', letra: 'O' },
 ];
 
-// Piezas de cada vista. Coordenadas en el sistema de cada dibujo (viewBox).
+// Piezas de cada vista: sedán moderno (perfil bajo, parabrisas inclinado, techo tipo fastback, llantas grandes).
+// Coordenadas en el sistema de cada dibujo (viewBox).
 const LADO = [
-  { id: 'parachoque-del', nombre: 'Parachoque delantero (lado)', d: 'M22,150 Q22,128 40,124 L62,122 L66,176 L28,176 Q22,176 22,168Z' },
-  { id: 'guardabarro-del', nombre: 'Guardabarro delantero', d: 'M62,122 L112,114 L118,176 L66,176Z' },
-  { id: 'puerta-del', nombre: 'Puerta delantera', d: 'M112,114 L198,110 L200,176 L118,176Z' },
-  { id: 'puerta-tras', nombre: 'Puerta trasera', d: 'M198,110 L288,108 L286,176 L200,176Z' },
-  { id: 'guardabarro-tras', nombre: 'Guardabarro trasero', d: 'M288,108 L340,110 L344,176 L286,176Z' },
-  { id: 'parachoque-tras', nombre: 'Parachoque trasero (lado)', d: 'M340,110 L362,114 Q378,118 378,140 L378,166 Q378,176 368,176 L344,176Z' },
-  { id: 'vidrio-del', nombre: 'Vidrio puerta delantera', d: 'M122,110 Q146,76 172,68 L196,66 L196,108Z', vidrio: true },
-  { id: 'vidrio-tras', nombre: 'Vidrio puerta trasera', d: 'M202,66 L256,64 Q290,68 308,106 L202,108Z', vidrio: true },
-  { id: 'techo-lado', nombre: 'Techo (costado)', d: 'M118,110 Q142,64 172,58 L258,56 Q300,58 318,106 L308,106 Q290,68 256,64 L172,68 Q146,76 122,110Z' },
-  { id: 'espejo', nombre: 'Espejo lateral', d: 'M120,100 l16,-8 l6,10 l-16,6Z' },
-  { id: 'rueda-del', nombre: 'Rueda / llanta delantera', circulo: [90, 176, 25] },
-  { id: 'rueda-tras', nombre: 'Rueda / llanta trasera', circulo: [312, 176, 25] },
+  { id: 'techo-lado', nombre: 'Techo (costado)', d: 'M118,118 C140,98 158,82 176,72 C190,66 206,64 228,64 L256,64 C276,65 290,72 304,86 L344,114 L300,110 C290,94 278,80 258,78 L196,78 C184,79 172,84 160,94 L130,116Z' },
+  { id: 'vidrio-del', nombre: 'Vidrio puerta delantera', d: 'M134,114 L162,94 C172,86 184,81 196,80 L206,80 L206,112Z', vidrio: true },
+  { id: 'vidrio-tras', nombre: 'Vidrio puerta trasera', d: 'M212,80 L256,80 C274,82 286,94 296,110 L212,112Z', vidrio: true },
+  { id: 'parachoque-del', nombre: 'Parachoque delantero (lado)', d: 'M12,156 C12,142 20,134 34,130 L62,125 L66,174 L24,174 C16,174 12,168 12,162Z' },
+  { id: 'guardabarro-del', nombre: 'Guardabarro delantero', d: 'M62,125 C84,121 104,118 122,116 L126,174 L66,174Z' },
+  { id: 'puerta-del', nombre: 'Puerta delantera', d: 'M122,116 L208,113 L208,174 L126,174Z' },
+  { id: 'puerta-tras', nombre: 'Puerta trasera', d: 'M208,113 L298,111 L292,174 L208,174Z' },
+  { id: 'guardabarro-tras', nombre: 'Guardabarro trasero', d: 'M298,111 L344,114 L346,174 L292,174Z' },
+  { id: 'parachoque-tras', nombre: 'Parachoque trasero (lado)', d: 'M344,114 L376,118 C386,120 390,128 390,138 L390,162 C390,170 384,174 376,174 L346,174Z' },
+  { id: 'espejo', nombre: 'Espejo lateral', d: 'M130,108 C134,100 144,98 152,100 L154,108 C148,112 138,113 130,112Z' },
+  { id: 'rueda-del', nombre: 'Rueda / llanta delantera', circulo: [92, 172, 28], llanta: true },
+  { id: 'rueda-tras', nombre: 'Rueda / llanta trasera', circulo: [316, 172, 28], llanta: true },
 ];
+// Detalles de diseño (no se tocan): focos LED, manillas, línea de cintura y faldón
+const LADO_DETALLES = c => `
+  <path d="M16,140 C28,134 44,131 60,130" fill="none" stroke="${c.borde}" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+  <path d="M372,122 L389,126" fill="none" stroke="#e10600" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>
+  <path d="M66,136 L344,128" fill="none" stroke="${c.borde}" stroke-width="1" opacity=".35"/>
+  <path d="M126,170 L292,170" fill="none" stroke="${c.borde}" stroke-width="1" opacity=".3"/>
+  <rect x="180" y="128" width="16" height="3.5" rx="1.75" fill="${c.borde}" opacity=".55"/>
+  <rect x="268" y="127" width="16" height="3.5" rx="1.75" fill="${c.borde}" opacity=".55"/>`;
 
 const FRENTE = [
-  { id: 'techo', nombre: 'Techo', d: 'M92,46 L208,46 L218,66 L82,66Z' },
-  { id: 'parabrisas', nombre: 'Parabrisas', d: 'M82,66 L218,66 L240,112 L60,112Z', vidrio: true },
-  { id: 'capo', nombre: 'Capó', d: 'M60,112 L240,112 L256,140 L44,140Z' },
-  { id: 'foco-del-izq', nombre: 'Foco delantero izquierdo', d: 'M40,140 L96,140 L94,162 L38,162Z', vidrio: true },
-  { id: 'foco-del-der', nombre: 'Foco delantero derecho', d: 'M204,140 L260,140 L262,162 L206,162Z', vidrio: true },
-  { id: 'parrilla', nombre: 'Parrilla', d: 'M98,142 L202,142 L200,162 L100,162Z' },
-  { id: 'parachoque-del', nombre: 'Parachoque delantero', d: 'M34,162 L266,162 L262,198 L38,198Z' },
-  { id: 'espejo-izq', nombre: 'Espejo izquierdo', d: 'M26,96 L58,98 L56,118 L30,116Z' },
-  { id: 'espejo-der', nombre: 'Espejo derecho', d: 'M274,96 L242,98 L244,118 L270,116Z' },
-  { id: 'rueda-del-izq', nombre: 'Rueda delantera izquierda', rect: [44, 198, 34, 30] },
-  { id: 'rueda-del-der', nombre: 'Rueda delantera derecha', rect: [222, 198, 34, 30] },
+  { id: 'techo', nombre: 'Techo', d: 'M104,42 C130,38 170,38 196,42 L208,58 L92,58Z' },
+  { id: 'parabrisas', nombre: 'Parabrisas', d: 'M92,58 L208,58 L240,102 L60,102Z', vidrio: true },
+  { id: 'capo', nombre: 'Capó', d: 'M60,102 L240,102 C252,110 258,118 262,126 L38,126 C42,118 48,110 60,102Z' },
+  { id: 'parachoque-del', nombre: 'Parachoque delantero', d: 'M34,126 L266,126 C272,140 274,160 272,182 C271,192 264,198 254,198 L46,198 C36,198 29,192 28,182 C26,160 28,140 34,126Z' },
+  { id: 'parrilla', nombre: 'Parrilla', d: 'M102,140 L198,140 C204,152 206,164 202,176 L98,176 C94,164 96,152 102,140Z' },
+  { id: 'foco-del-izq', nombre: 'Foco delantero izquierdo', d: 'M38,130 L106,136 L102,146 C80,146 58,143 42,138Z', vidrio: true },
+  { id: 'foco-del-der', nombre: 'Foco delantero derecho', d: 'M262,130 L194,136 L198,146 C220,146 242,143 258,138Z', vidrio: true },
+  { id: 'espejo-izq', nombre: 'Espejo izquierdo', d: 'M28,92 C34,88 50,88 60,94 L58,108 C48,110 36,108 30,104Z' },
+  { id: 'espejo-der', nombre: 'Espejo derecho', d: 'M272,92 C266,88 250,88 240,94 L242,108 C252,110 264,108 270,104Z' },
+  { id: 'rueda-del-izq', nombre: 'Rueda delantera izquierda', rect: [46, 196, 34, 28] },
+  { id: 'rueda-del-der', nombre: 'Rueda delantera derecha', rect: [220, 196, 34, 28] },
 ];
+const FRENTE_DETALLES = c => `
+  <path d="M106,150 L194,150 M104,160 L196,160 M104,169 L196,169" stroke="${c.borde}" stroke-width="1" opacity=".45"/>
+  <rect x="124" y="182" width="52" height="11" rx="2" fill="#fff" stroke="${c.borde}" stroke-width="1" opacity=".9"/>
+  <path d="M44,135 L100,140 M256,135 L200,140" stroke="#29b6f6" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
 
 const ATRAS = [
-  { id: 'techo', nombre: 'Techo', d: 'M92,46 L208,46 L218,66 L82,66Z' },
-  { id: 'luneta', nombre: 'Luneta (vidrio trasero)', d: 'M82,66 L218,66 L236,108 L64,108Z', vidrio: true },
-  { id: 'maletero', nombre: 'Maletero / portalón', d: 'M64,108 L236,108 L254,150 L46,150Z' },
-  { id: 'foco-tras-izq', nombre: 'Foco trasero izquierdo', d: 'M40,118 L66,112 L60,150 L42,150Z', vidrio: true },
-  { id: 'foco-tras-der', nombre: 'Foco trasero derecho', d: 'M260,118 L234,112 L240,150 L258,150Z', vidrio: true },
-  { id: 'parachoque-tras', nombre: 'Parachoque trasero', d: 'M36,150 L264,150 L262,198 L38,198Z' },
-  { id: 'rueda-tras-izq', nombre: 'Rueda trasera izquierda', rect: [44, 198, 34, 30] },
-  { id: 'rueda-tras-der', nombre: 'Rueda trasera derecha', rect: [222, 198, 34, 30] },
+  { id: 'techo', nombre: 'Techo', d: 'M104,42 C130,38 170,38 196,42 L208,58 L92,58Z' },
+  { id: 'luneta', nombre: 'Luneta (vidrio trasero)', d: 'M92,58 L208,58 L234,96 L66,96Z', vidrio: true },
+  { id: 'maletero', nombre: 'Maletero', d: 'M66,96 L234,96 C246,104 254,114 258,126 L42,126 C46,114 54,104 66,96Z' },
+  { id: 'parachoque-tras', nombre: 'Parachoque trasero', d: 'M34,126 L266,126 C272,140 274,160 272,182 C271,192 264,198 254,198 L46,198 C36,198 29,192 28,182 C26,160 28,140 34,126Z' },
+  { id: 'foco-tras-izq', nombre: 'Foco trasero izquierdo', d: 'M38,118 L112,124 L110,136 C86,136 60,133 40,128Z', vidrio: true },
+  { id: 'foco-tras-der', nombre: 'Foco trasero derecho', d: 'M262,118 L188,124 L190,136 C214,136 240,133 260,128Z', vidrio: true },
+  { id: 'rueda-tras-izq', nombre: 'Rueda trasera izquierda', rect: [46, 196, 34, 28] },
+  { id: 'rueda-tras-der', nombre: 'Rueda trasera derecha', rect: [220, 196, 34, 28] },
 ];
+const ATRAS_DETALLES = c => `
+  <path d="M112,130 L188,130" stroke="#e10600" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  <path d="M44,124 L106,129 M256,124 L194,129" stroke="#e10600" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+  <rect x="124" y="150" width="52" height="13" rx="2" fill="#fff" stroke="${c.borde}" stroke-width="1" opacity=".9"/>
+  <path d="M70,186 L104,186 M196,186 L230,186" stroke="${c.borde}" stroke-width="1.2" opacity=".45"/>`;
 
 const TECHO = [
-  { id: 'parachoque-del', nombre: 'Parachoque delantero', d: 'M54,30 Q120,10 186,30 L192,56 L48,56Z' },
-  { id: 'capo', nombre: 'Capó', d: 'M48,56 L192,56 L196,140 L44,140Z' },
-  { id: 'parabrisas', nombre: 'Parabrisas', d: 'M50,140 L190,140 L180,178 L60,178Z', vidrio: true },
-  { id: 'techo', nombre: 'Techo', d: 'M60,178 L180,178 L182,288 L58,288Z' },
-  { id: 'luneta', nombre: 'Luneta', d: 'M58,288 L182,288 L188,318 L52,318Z', vidrio: true },
-  { id: 'maletero', nombre: 'Maletero', d: 'M52,318 L188,318 L192,392 L48,392Z' },
-  { id: 'parachoque-tras', nombre: 'Parachoque trasero', d: 'M48,392 L192,392 L186,414 Q120,430 54,414Z' },
-  { id: 'lado-izq', nombre: 'Costado izquierdo', d: 'M30,60 L44,56 L44,396 L30,392Z' },
-  { id: 'lado-der', nombre: 'Costado derecho', d: 'M210,60 L196,56 L196,396 L210,392Z' },
-  { id: 'espejo-izq', nombre: 'Espejo izquierdo', d: 'M30,150 L8,146 L10,162 L30,164Z' },
-  { id: 'espejo-der', nombre: 'Espejo derecho', d: 'M210,150 L232,146 L230,162 L210,164Z' },
+  { id: 'parachoque-del', nombre: 'Parachoque delantero', d: 'M58,40 C80,22 160,22 182,40 L192,58 L48,58Z' },
+  { id: 'capo', nombre: 'Capó', d: 'M48,58 L192,58 C196,90 198,112 196,134 L44,134 C42,112 44,90 48,58Z' },
+  { id: 'parabrisas', nombre: 'Parabrisas', d: 'M46,134 L194,134 L178,190 L62,190Z', vidrio: true },
+  { id: 'techo', nombre: 'Techo', d: 'M62,190 L178,190 C182,226 182,256 176,280 L64,280 C58,256 58,226 62,190Z' },
+  { id: 'luneta', nombre: 'Luneta', d: 'M64,280 L176,280 L188,330 L52,330Z', vidrio: true },
+  { id: 'maletero', nombre: 'Maletero', d: 'M52,330 L188,330 C190,352 190,374 188,392 L52,392 C50,374 50,352 52,330Z' },
+  { id: 'parachoque-tras', nombre: 'Parachoque trasero', d: 'M52,392 L188,392 L184,410 C164,424 76,424 56,410Z' },
+  { id: 'lado-izq', nombre: 'Costado izquierdo', d: 'M36,66 L46,58 C40,120 40,330 50,398 L38,392 C30,320 30,130 36,66Z' },
+  { id: 'lado-der', nombre: 'Costado derecho', d: 'M204,66 L194,58 C200,120 200,330 190,398 L202,392 C210,320 210,130 204,66Z' },
+  { id: 'espejo-izq', nombre: 'Espejo izquierdo', d: 'M36,148 C26,144 16,146 12,152 L16,162 C24,162 32,160 36,158Z' },
+  { id: 'espejo-der', nombre: 'Espejo derecho', d: 'M204,148 C214,144 224,146 228,152 L224,162 C216,162 208,160 204,158Z' },
 ];
+const TECHO_DETALLES = c => `
+  <path d="M60,46 L92,40 M180,46 L148,40" stroke="#29b6f6" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+  <path d="M60,404 L180,404" stroke="#e10600" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>`;
 
 export const VISTAS_AUTO = [
-  { id: 'frente', nombre: 'Frente', ancho: 300, alto: 236, piezas: FRENTE },
-  { id: 'izquierda', nombre: 'Lado izquierdo', ancho: 400, alto: 210, piezas: LADO },
-  { id: 'derecha', nombre: 'Lado derecho', ancho: 400, alto: 210, piezas: LADO, espejo: true },
-  { id: 'atras', nombre: 'Atrás', ancho: 300, alto: 236, piezas: ATRAS },
-  { id: 'techo', nombre: 'Techo', ancho: 240, alto: 440, piezas: TECHO },
+  { id: 'frente', nombre: 'Frente', ancho: 300, alto: 236, piezas: FRENTE, detalles: FRENTE_DETALLES },
+  { id: 'izquierda', nombre: 'Lado izquierdo', ancho: 400, alto: 210, piezas: LADO, detalles: LADO_DETALLES },
+  { id: 'derecha', nombre: 'Lado derecho', ancho: 400, alto: 210, piezas: LADO, detalles: LADO_DETALLES, espejo: true },
+  { id: 'atras', nombre: 'Atrás', ancho: 300, alto: 236, piezas: ATRAS, detalles: ATRAS_DETALLES },
+  { id: 'techo', nombre: 'Techo', ancho: 240, alto: 440, piezas: TECHO, detalles: TECHO_DETALLES },
 ];
 
-const COLORES_PANTALLA = { cuerpo: 'var(--gris-100)', vidrio: 'rgb(41 182 246 / .18)', borde: 'var(--gris-600)', rueda: 'var(--gris-400)', marca: '#e10600', texto: '#fff', etiqueta: 'var(--gris-600)' };
-const COLORES_PDF = { cuerpo: '#f3f4f6', vidrio: '#dbeefa', borde: '#4b5563', rueda: '#9ca3af', marca: '#e10600', texto: '#ffffff', etiqueta: '#6b7280' };
+const COLORES_PANTALLA = { cuerpo: 'rgb(var(--tinta-rgb) / .06)', vidrio: 'rgb(41 182 246 / .22)', borde: 'var(--gris-600)', rueda: '#2b2d33', llanta: '#c9ced6', marca: '#e10600', texto: '#fff', etiqueta: 'var(--gris-600)' };
+const COLORES_PDF = { cuerpo: '#f1f3f6', vidrio: '#d6ecfa', borde: '#4b5563', rueda: '#2b2d33', llanta: '#c9ced6', marca: '#e10600', texto: '#ffffff', etiqueta: '#6b7280' };
 
 function forma(p, c, conZona) {
   const relleno = p.circulo || p.rect ? c.rueda : p.vidrio ? c.vidrio : c.cuerpo;
   const attrs = `fill="${relleno}" stroke="${c.borde}" stroke-width="1.6" stroke-linejoin="round"${conZona ? ` data-zona="${p.id}" class="zona"` : ''}`;
-  if (p.circulo) return `<circle cx="${p.circulo[0]}" cy="${p.circulo[1]}" r="${p.circulo[2]}" ${attrs}/><circle cx="${p.circulo[0]}" cy="${p.circulo[1]}" r="${p.circulo[2] * 0.45}" fill="none" stroke="${c.borde}" stroke-width="1.2" pointer-events="none"/>`;
+  if (p.circulo) {
+    const [cx, cy, r] = p.circulo;
+    // Llanta de aleación: aro claro y 5 rayos
+    const rayos = Array.from({ length: 5 }, (_, i) => {
+      const a = (i * 72 - 90) * Math.PI / 180;
+      return `M${cx + Math.cos(a) * r * 0.2},${cy + Math.sin(a) * r * 0.2} L${cx + Math.cos(a) * r * 0.58},${cy + Math.sin(a) * r * 0.58}`;
+    }).join(' ');
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" ${attrs}/>
+      <circle cx="${cx}" cy="${cy}" r="${r * 0.64}" fill="${c.llanta}" stroke="${c.borde}" stroke-width="1.2" pointer-events="none"/>
+      <path d="${rayos}" stroke="${c.borde}" stroke-width="3.2" stroke-linecap="round" pointer-events="none" opacity=".75"/>
+      <circle cx="${cx}" cy="${cy}" r="${r * 0.14}" fill="${c.borde}" pointer-events="none"/>`;
+  }
   if (p.rect) return `<rect x="${p.rect[0]}" y="${p.rect[1]}" width="${p.rect[2]}" height="${p.rect[3]}" rx="6" ${attrs}/>`;
   return `<path d="${p.d}" ${attrs}/>`;
 }
@@ -90,7 +122,7 @@ function forma(p, c, conZona) {
 export function svgVista(vista, danos, { pdf = false, numeros = null } = {}) {
   const v = VISTAS_AUTO.find(x => x.id === vista);
   const c = pdf ? COLORES_PDF : COLORES_PANTALLA;
-  const piezas = v.piezas.map(p => forma(p, c, !pdf)).join('');
+  const piezas = v.piezas.map(p => forma(p, c, !pdf)).join('') + `<g pointer-events="none">${v.detalles ? v.detalles(c) : ''}</g>`;
   const dibujo = v.espejo ? `<g transform="translate(${v.ancho},0) scale(-1,1)">${piezas}</g>` : piezas;
   const marcas = danos.filter(d => d.vista === vista).map(d => {
     const n = numeros ? numeros.get(d.id) : '';
