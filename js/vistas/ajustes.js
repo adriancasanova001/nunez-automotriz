@@ -1,6 +1,6 @@
 // Ajustes: datos del taller, servicios, técnicos y respaldo.
 import { db } from '../db.js';
-import { esc, pesos, aviso, modal, confirmar, datosFormulario } from '../util.js';
+import { esc, pesos, aviso, modal, confirmar, datosFormulario, esAsesor, esTecnico } from '../util.js';
 import { VISTAS, preferenciaVista, vistaActual, cambiarVista, versionInstalada, buscarActualizacion, TEMAS, ACENTOS, FONDOS, preferencia, cambiarPreferencia } from '../vista.js';
 
 export async function ajustes(el, _p, ctx) {
@@ -42,9 +42,10 @@ export async function ajustes(el, _p, ctx) {
         </section>
 
         <section class="tarjeta">
-          <div class="cab-vista" style="margin-bottom:.25rem"><h2 style="margin:0">Técnicos</h2><button class="btn btn-chico btn-rojo" id="b-tec">+ Agregar</button></div>
+          <div class="cab-vista" style="margin-bottom:.25rem"><h2 style="margin:0">Personal</h2><button class="btn btn-chico btn-rojo" id="b-tec">+ Agregar</button></div>
+          <p class="muted">Asesores de servicio (abren las órdenes y hablan con el cliente) y técnicos (hacen el trabajo).</p>
           <ul class="lista">${tecnicos.map(t => `
-            <li style="${t.activo === false ? 'opacity:.5' : ''}"><span><b>${esc(t.nombre)}</b>${t.telefono ? `<br><span class="muted">${esc(t.telefono)}</span>` : ''}</span>
+            <li style="${t.activo === false ? 'opacity:.5' : ''}"><span><b>${esc(t.nombre)}</b><br><span class="muted">${[esAsesor(t) && 'Asesor de servicio', esTecnico(t) && 'Técnico'].filter(Boolean).join(' · ') || 'Sin rol'}${t.telefono ? ' · ' + esc(t.telefono) : ''}</span></span>
             <button class="btn btn-chico" data-tec="${t.id}">Editar</button></li>`).join('')}</ul>
         </section>
 
@@ -197,19 +198,23 @@ export async function ajustes(el, _p, ctx) {
   };
 
   const editarTecnico = (t = { activo: true }) => {
-    const m = modal(t.id ? 'Editar técnico' : 'Nuevo técnico', `
+    const m = modal(t.id ? 'Editar persona' : 'Agregar persona', `
       <form>
         <div class="campo"><label for="k-n">Nombre *</label><input id="k-n" name="nombre" required value="${esc(t.nombre || '')}"></div>
         <div class="campo"><label for="k-t">Teléfono</label><input id="k-t" name="telefono" type="tel" value="${esc(t.telefono || '')}"></div>
+        <div class="campo"><label>Rol en el taller</label>
+          <label class="check"><input type="checkbox" name="asesor" ${t.id ? (esAsesor(t) ? 'checked' : '') : ''}> Asesor de servicio <span class="muted">(abre órdenes y saluda al cliente)</span></label>
+          <label class="check"><input type="checkbox" name="tecnico" ${t.id ? (esTecnico(t) ? 'checked' : '') : 'checked'}> Técnico <span class="muted">(hace los trabajos)</span></label>
+        </div>
         <label class="check"><input type="checkbox" name="activo" ${t.activo !== false ? 'checked' : ''}> Activo</label>
         <div class="acciones"><button class="btn btn-rojo" type="submit">Guardar</button></div>
       </form>`);
     m.querySelector('form').addEventListener('submit', async ev => {
       ev.preventDefault();
       const f = datosFormulario(ev.target);
-      Object.assign(t, { nombre: f.nombre, telefono: f.telefono, activo: !!f.activo });
+      Object.assign(t, { nombre: f.nombre, telefono: f.telefono, activo: !!f.activo, roles: { asesor: !!f.asesor, tecnico: !!f.tecnico } });
       await db.guardar('tecnicos', t);
-      m.cerrar(); aviso('Técnico guardado'); ctx.refrescar();
+      m.cerrar(); aviso('Persona guardada'); ctx.refrescar();
     });
   };
 

@@ -18,7 +18,7 @@
       h.dataset.fondo = ls.getItem('nunez-fondo') || 'suave';
     })();
   </script>
-  <link rel="stylesheet" href="css/estilos.css?v=14">
+  <link rel="stylesheet" href="css/estilos.css?v=15">
 </head>
 <body class="publica guia">
   <header class="barra">
@@ -37,7 +37,7 @@
     <p class="muted" style="text-align:center;margin:2rem 0 1rem">¿Dudas o algo no funciona? Escríbele a Adrián.</p>
   </main>
   <script type="module">
-    import { TEMAS_AYUDA, htmlTema } from './js/ayuda.js?v=2';
+    import { TEMAS_AYUDA, htmlTema } from './js/ayuda.js?v=3';
     document.getElementById('indice').innerHTML = TEMAS_AYUDA.map(t => `<li><a href="#${t.id}">${t.titulo}</a></li>`).join('');
     document.getElementById('temas').innerHTML = TEMAS_AYUDA.map((t, i) => `
       <section class="tarjeta tema-guia" id="${t.id}">

@@ -155,6 +155,11 @@ export function totales(orden, config) {
   return { manoObra, repuestos, costoRepuestos, descuento, neto, iva, total, ayudante, utilidad, conIva };
 }
 
+// Personal del taller: cada persona puede ser asesor de servicio, técnico o ambos.
+// (Los registros antiguos sin roles cuentan como ambos.)
+export function esAsesor(p) { return p?.roles ? !!p.roles.asesor : true; }
+export function esTecnico(p) { return p?.roles ? !!p.roles.tecnico : true; }
+
 // Momento en que la orden entró a una etapa (la primera vez)
 export function fechaEtapa(orden, idEtapa) {
   const h = (orden.historial || []).find(x => x.etapa === idEtapa);

@@ -419,6 +419,16 @@ html[data-vista="celular"] .aviso-actualizacion .btn { min-height: 44px; padding
 .colores input:checked ~ span { color: var(--texto); font-weight: 700; }
 .colores input:focus-visible + i { outline: 2px solid var(--celeste); outline-offset: 3px; }
 
+/* Pasos de la orden: 1 Ingreso · 2 Diagnóstico y presupuesto · 3 Trabajo y entrega */
+.paso-orden { display: flex; align-items: center; gap: .55rem; font-size: 1.05rem; margin: 1.4rem 0 .7rem; color: var(--texto); }
+.paso-orden > span { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--grad-rojo); color: #fff; font-size: .85rem; font-weight: 800; flex: 0 0 auto; }
+.paso-orden small { font-weight: 500; font-size: .82rem; }
+details.paso-plegable > summary { cursor: pointer; list-style: none; }
+details.paso-plegable > summary::-webkit-details-marker { display: none; }
+details.paso-plegable > summary::after { content: '▾'; margin-left: auto; color: var(--gris-600); transition: transform .2s; }
+details.paso-plegable:not([open]) > summary { padding: .9rem 1rem; border: 1px dashed var(--gris-200); border-radius: var(--radio); background: var(--gris-100); }
+details.paso-plegable:not([open]) > summary::after { transform: rotate(-90deg); }
+
 /* Estado de protección de datos */
 .proteccion li { padding: .55rem 0; font-size: .9rem; }
 .proteccion li b { text-align: right; font-size: .86rem; }

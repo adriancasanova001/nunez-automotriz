@@ -2,9 +2,10 @@
 import { db, nuevoId } from '../db.js';
 import { siguienteNumeroOrden, descargarFoto, crearSeguimiento, configurada, versiones, restaurarVersion, sincronizar } from '../nube.js';
 import { extras, bannerAprobacion, marcarAprobacionVista, descontarStock } from './orden-extras.js';
+import { TIPOS_DOC, documentoSugerido, mensajeCliente, generarPDF, compartir, puedeCompartirArchivos, descargarArchivo, copiarTexto, precargarPDF } from '../documentos.js';
 import {
   ETAPAS, etapa, esc, pesos, fecha, hoyISO, patente, enlaceWsp, comprimirFoto, dataUrlAArchivo,
-  aviso, modal, confirmar, datosFormulario, totales,
+  aviso, modal, confirmar, datosFormulario, totales, esAsesor, esTecnico,
 } from '../util.js';
 
 // ---------- LISTA ----------
@@ -83,7 +84,11 @@ export async function formulario(el, [id], ctx) {
     ayudante: {},
   };
   const activos = servicios.filter(s => s.activo !== false);
-  const tecActivos = tecnicos.filter(t => t.activo !== false);
+  const tecActivos = tecnicos.filter(t => t.activo !== false && esTecnico(t));
+  const asesores = tecnicos.filter(t => t.activo !== false && esAsesor(t));
+  // Asesor por defecto: el de la orden, o el último que se usó en este equipo, o el primero
+  const ultimoAsesor = localStorage.getItem('nunez-asesor');
+  const asesorElegido = o.asesorId || (asesores.some(a => a.id === ultimoAsesor) ? ultimoAsesor : asesores[0]?.id);
 
   el.innerHTML = `
     <div class="cab-vista">
@@ -124,23 +129,29 @@ export async function formulario(el, [id], ctx) {
       </div>
 
       <section class="tarjeta">
-        <h2>Trabajo</h2>
-        <div class="campo"><label for="motivo">Lo que pide el cliente / síntomas</label><textarea id="motivo" name="motivo">${esc(o.motivo)}</textarea></div>
-        <div class="campo"><label>Servicios</label>
-          ${activos.length ? activos.map(s => `
-            <label class="check"><input type="checkbox" name="servicio" value="${s.id}" ${o.servicios?.includes(s.id) ? 'checked' : ''}>
-            ${esc(s.nombre)} <span class="muted">· ${String(s.horas).replace('.', ',')} h · ${pesos(s.valor)}</span></label>`).join('')
+        <h2>Trabajo solicitado</h2>
+        <p class="muted" style="margin-top:-.4rem">Lo que pide el cliente al ingresar. El presupuesto se arma después, cuando tengas el diagnóstico.</p>
+        <div class="campo"><label>Tipo de trabajo</label>
+          ${activos.length ? `<div class="chequeos">${activos.map(s => `
+            <label class="check"><input type="checkbox" name="servicio" value="${s.id}" ${o.servicios?.includes(s.id) ? 'checked' : ''}> ${esc(s.nombre)}</label>`).join('')}</div>`
           : '<p class="muted">No hay servicios. Agrégalos en Ajustes.</p>'}
         </div>
-        <div class="fila-campos c3">
+        <div class="campo"><label for="motivo">Lo que dice el cliente / síntomas</label><textarea id="motivo" name="motivo" placeholder="Ej: ruido al frenar, testigo de motor encendido, mantención de los 60.000 km">${esc(o.motivo)}</textarea></div>
+        <div class="fila-campos">
+          <div class="campo"><label for="ase">Asesor de servicio (abre la orden)</label>
+            <select id="ase" name="asesorId"><option value="">— Sin asignar —</option>
+              ${asesores.map(t => `<option value="${t.id}" ${asesorElegido === t.id ? 'selected' : ''}>${esc(t.nombre)}</option>`).join('')}
+            </select></div>
           <div class="campo"><label for="tec">Técnico a cargo</label>
             <select id="tec" name="tecnicoId"><option value="">— Sin asignar —</option>
               ${tecActivos.map(t => `<option value="${t.id}" ${o.tecnicoId === t.id ? 'selected' : ''}>${esc(t.nombre)}</option>`).join('')}
             </select></div>
+        </div>
+        <div class="fila-campos c3">
           <div class="campo"><label for="ayu">Ayudante</label><input id="ayu" name="ayudanteNombre" value="${esc(o.ayudante?.nombre)}" placeholder="Nombre (si hubo)"></div>
           <div class="campo"><label for="ayum">Pago al ayudante ($)</label><input id="ayum" name="ayudanteMonto" inputmode="numeric" value="${esc(o.ayudante?.monto)}" placeholder="Se descuenta de la utilidad"></div>
+          <div class="campo"><label for="comp">Entrega comprometida</label><input id="comp" name="fechaCompromiso" type="date" value="${esc(o.fechaCompromiso)}"></div>
         </div>
-        <div class="campo" style="max-width:260px"><label for="comp">Fecha comprometida de entrega</label><input id="comp" name="fechaCompromiso" type="date" value="${esc(o.fechaCompromiso)}"></div>
       </section>
 
       <div class="acciones">
@@ -172,12 +183,6 @@ export async function formulario(el, [id], ctx) {
     let o2;
     if (orden) {
       o2 = orden;
-      const nuevos = elegidos.filter(s => !orden.servicios?.includes(s));
-      o2.presupuesto = o2.presupuesto || { items: [], conIva: true, descuento: 0 };
-      for (const sid of nuevos) {
-        const s = servicios.find(x => x.id === sid);
-        if (s) o2.presupuesto.items.push({ id: nuevoId(), tipo: 'mo', desc: s.nombre, cant: 1, precio: s.valor, servicioId: s.id });
-      }
     } else {
       const config = await ctx.recargarConfig();
       const numero = await siguienteNumeroOrden(config);
@@ -186,16 +191,13 @@ export async function formulario(el, [id], ctx) {
       o2 = {
         numero, creada: ahora, etapa: 'ingreso',
         historial: [{ etapa: 'ingreso', fecha: ahora, nota: 'Orden abierta' }],
-        presupuesto: {
-          conIva: true, descuento: 0,
-          items: elegidos.map(sid => servicios.find(x => x.id === sid)).filter(Boolean)
-            .map(s => ({ id: nuevoId(), tipo: 'mo', desc: s.nombre, cant: 1, precio: s.valor, servicioId: s.id })),
-        },
+        presupuesto: { conIva: true, descuento: 0, items: [] }, // el presupuesto se arma después del diagnóstico
         citaId: desdeCita?.id || null,
       };
     }
+    if (f.asesorId) localStorage.setItem('nunez-asesor', f.asesorId);
     Object.assign(o2, {
-      vehiculo: veh, cliente: cli, motivo: f.motivo, servicios: elegidos, tecnicoId: f.tecnicoId || null,
+      vehiculo: veh, cliente: cli, motivo: f.motivo, servicios: elegidos, tecnicoId: f.tecnicoId || null, asesorId: f.asesorId || null,
       ayudante: { nombre: f.ayudanteNombre, monto: Number(String(f.ayudanteMonto).replace(/\D/g, '')) || 0 },
       fechaCompromiso: f.fechaCompromiso || null,
     });
@@ -216,6 +218,8 @@ export async function detalle(el, [id], ctx) {
   if (!o) { el.innerHTML = '<div class="vacio">Orden no encontrada. <a href="#/ordenes">Volver</a></div>'; return; }
   const [servicios, tecnicos, repuestos] = await Promise.all([db.todos('servicios'), db.todos('tecnicos'), db.todos('repuestos')]);
   const tecnico = tecnicos.find(t => t.id === o.tecnicoId);
+  const asesor = tecnicos.find(t => t.id === o.asesorId);
+  const solicitados = (o.servicios || []).map(sid => servicios.find(s => s.id === sid)).filter(Boolean);
   o.presupuesto = o.presupuesto || { items: [], conIva: true, descuento: 0 };
   const e = etapa(o.etapa);
   const idxActual = ETAPAS.findIndex(x => x.id === o.etapa);
@@ -231,10 +235,9 @@ export async function detalle(el, [id], ctx) {
     </div>
 
     <div class="acciones" style="margin-bottom:1rem">
-      <button class="btn btn-verde" id="b-wsp">WhatsApp al cliente</button>
-      ${configurada() ? '<button class="btn btn-celeste" id="b-seg">Enlace de seguimiento</button>' : ''}
-      <button class="btn" id="b-compartir">Enviar fotos</button>
-      <a class="btn" href="#/imprimir/${o.id}">PDF / Imprimir</a>
+      <button class="btn btn-verde" id="b-enviar">Enviar al cliente</button>
+      <button class="btn btn-celeste" id="b-compartir">Compartir PDF</button>
+      <a class="btn" href="#/imprimir/${o.id}">Imprimir</a>
       <a class="btn" href="#/orden/${o.id}/editar">Editar datos</a>
       ${configurada() ? '<button class="btn" id="b-versiones">Versiones anteriores</button>' : ''}
       <button class="btn" id="b-borrar" style="margin-left:auto">Eliminar</button>
@@ -250,6 +253,7 @@ export async function detalle(el, [id], ctx) {
       ${o.etapa === 'cliente_rep' && o.fechaRegreso ? `<p class="muted" style="margin-top:.6rem">El cliente vuelve con el vehículo el <b>${fecha(o.fechaRegreso)}</b>.</p>` : ''}
     </section>
 
+    <h2 class="paso-orden"><span>1</span> Ingreso</h2>
     <div class="grilla grilla-2">
       <section class="tarjeta">
         <h2>Cliente y vehículo</h2>
@@ -258,20 +262,22 @@ export async function detalle(el, [id], ctx) {
           <li><span class="muted">Teléfono</span><span>${c.telefono ? `<a href="tel:${esc(c.telefono)}">${esc(c.telefono)}</a>` : '—'}</span></li>
           ${c.correo ? `<li><span class="muted">Correo</span><span>${esc(c.correo)}</span></li>` : ''}
           <li><span class="muted">Kilometraje</span><span>${v.km ? esc(Number(v.km).toLocaleString('es-CL')) + ' km' : '—'}</span></li>
+          <li><span class="muted">Asesor de servicio</span><span>${esc(asesor?.nombre || 'Sin asignar')}</span></li>
           <li><span class="muted">Técnico</span><span>${esc(tecnico?.nombre || 'Sin asignar')}</span></li>
           ${o.ayudante?.nombre || o.ayudante?.monto ? `<li><span class="muted">Ayudante</span><span>${esc(o.ayudante.nombre || '')} ${o.ayudante.monto ? '· ' + pesos(o.ayudante.monto) : ''}</span></li>` : ''}
           ${o.fechaCompromiso ? `<li><span class="muted">Entrega comprometida</span><span>${fecha(o.fechaCompromiso + 'T12:00')}</span></li>` : ''}
         </ul>
-        ${o.motivo ? `<h3 style="margin-top:1rem">Lo que pide el cliente</h3><p style="white-space:pre-wrap;margin:0">${esc(o.motivo)}</p>` : ''}
       </section>
 
       <section class="tarjeta">
-        <h2>Diagnóstico y notas</h2>
-        <div class="campo"><label for="diag">Diagnóstico (lo ve el cliente)</label><textarea id="diag">${esc(o.diagnostico)}</textarea></div>
-        <div class="campo"><label for="notas">Notas internas (no salen en el PDF)</label><textarea id="notas">${esc(o.notas)}</textarea></div>
-        <button class="btn btn-chico" id="b-notas">Guardar notas</button>
+        <h2>Trabajo solicitado</h2>
+        ${solicitados.length ? `<div class="acciones" style="margin-bottom:.6rem">${solicitados.map(s => `<span class="chip" style="background:var(--acento)">${esc(s.nombre)}</span>`).join('')}</div>` : ''}
+        ${o.motivo ? `<p style="white-space:pre-wrap;margin:0">${esc(o.motivo)}</p>` : ''}
+        ${!solicitados.length && !o.motivo ? '<p class="muted" style="margin:0">Sin detalle. Agrégalo con "Editar datos".</p>' : ''}
       </section>
     </div>
+
+    <div id="lugar-recepcion"></div>
 
     <section class="tarjeta">
       <div class="cab-vista" style="margin-bottom:.5rem">
@@ -284,6 +290,15 @@ export async function detalle(el, [id], ctx) {
       <div class="galeria" id="galeria"></div>
     </section>
 
+    <details class="paso-plegable" ${['ingreso', 'taller'].includes(o.etapa) && !o.presupuesto.items.length && !o.diagnostico ? '' : 'open'}>
+    <summary class="paso-orden"><span>2</span> Diagnóstico y presupuesto <small class="muted">${['ingreso', 'taller'].includes(o.etapa) && !o.presupuesto.items.length ? '· tócalo cuando pases a diagnóstico' : ''}</small></summary>
+    <section class="tarjeta">
+      <h2>Diagnóstico y notas</h2>
+      <div class="campo"><label for="diag">Diagnóstico (lo ve el cliente)</label><textarea id="diag">${esc(o.diagnostico)}</textarea></div>
+      <div class="campo"><label for="notas">Notas internas (no salen en el PDF)</label><textarea id="notas">${esc(o.notas)}</textarea></div>
+      <button class="btn btn-chico" id="b-notas">Guardar notas</button>
+    </section>
+
     <section class="tarjeta">
       <h2>Presupuesto</h2>
       <div class="tabla-wrap">
@@ -293,6 +308,7 @@ export async function detalle(el, [id], ctx) {
         </table>
       </div>
       <div class="acciones" style="margin:.75rem 0">
+        ${solicitados.length ? '<button class="btn btn-chico btn-rojo" id="b-solicitados">+ Servicios solicitados</button>' : ''}
         <button class="btn btn-chico" data-agregar="mo">+ Mano de obra</button>
         <button class="btn btn-chico" data-agregar="repuesto">+ Repuesto</button>
         <select id="sel-serv" class="btn-chico" style="width:auto;min-height:34px">
@@ -307,7 +323,9 @@ export async function detalle(el, [id], ctx) {
       <div class="resumen" id="resumen"></div>
       <datalist id="lista-repuestos">${repuestos.map(r => `<option value="${esc(r.nombre)}">${esc([r.codigo, 'stock ' + (r.stock ?? 0), pesos(r.precio)].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>
     </section>
+    </details>
 
+    <h2 class="paso-orden"><span>3</span> Trabajo, cobro y entrega</h2>
     <div id="extras"></div>
 
     <section class="tarjeta">
@@ -343,6 +361,8 @@ export async function detalle(el, [id], ctx) {
       await guardar();
       m.cerrar();
       aviso(descontados ? `Etapa actualizada · ${descontados} repuesto(s) descontados del inventario` : 'Etapa actualizada');
+      // Al terminar (después de la prueba de ruta) se abre solo el aviso "tu vehículo está listo" con la cuenta
+      if (nueva.id === 'terminado' && c.telefono) sessionStorage.setItem('abrirEnvio', o.id);
       ctx.refrescar();
     });
   });
@@ -432,7 +452,7 @@ export async function detalle(el, [id], ctx) {
         <td class="num">${pesos((Number(it.cant) || 0) * (Number(it.precio) || 0))}</td>
         <td><button class="btn-icono" data-quitar="${it.id}" aria-label="Quitar">🗑️</button></td>
       </tr>`).join('')
-      : '<tr><td colspan="7" class="muted">Sin ítems todavía. Agrega mano de obra, repuestos o un servicio del catálogo.</td></tr>';
+      : '<tr><td colspan="7" class="muted">Sin presupuesto todavía. Ármalo cuando tengas el diagnóstico: agrega los servicios solicitados, mano de obra o repuestos.</td></tr>';
     pintarResumen();
   };
   let temporizador;
@@ -496,53 +516,152 @@ export async function detalle(el, [id], ctx) {
   el.querySelector('#coniva').addEventListener('change', ev => { o.presupuesto.conIva = ev.target.checked; pintarResumen(); guardar(); });
   pintarItems();
 
-  // --- WhatsApp ---
-  el.querySelector('#b-wsp').addEventListener('click', () => {
-    if (!c.telefono) { aviso('Falta el teléfono del cliente (Editar datos)', 'error'); return; }
-    const t = totales(o, ctx.config);
-    const items = o.presupuesto.items;
-    const nombreTaller = ctx.config?.nombre || 'Núñez Automotriz';
-    const lineas = [
-      `Hola ${c.nombre ? c.nombre.split(' ')[0] : ''}, le saluda ${nombreTaller}.`,
-      `Orden N° ${o.numero} · ${[v.marca, v.modelo].filter(Boolean).join(' ')} patente ${v.patente}.`,
-      `Estado: *${etapa(o.etapa).nombre}*.`,
-    ];
-    if (o.diagnostico) lineas.push('', `Diagnóstico: ${o.diagnostico}`);
-    if (items.length) {
-      lineas.push('', '*Presupuesto:*');
-      for (const it of items) lineas.push(`• ${it.desc || (it.tipo === 'repuesto' ? 'Repuesto' : 'Mano de obra')}${Number(it.cant) !== 1 ? ' x' + it.cant : ''}: ${pesos((Number(it.cant) || 0) * (Number(it.precio) || 0))}`);
-      if (t.descuento) lineas.push(`Descuento: −${pesos(t.descuento)}`);
-      lineas.push(`*Total: ${pesos(t.total)}*${t.conIva ? ' (IVA incluido)' : ''}`);
+  // --- Pasar los servicios solicitados al presupuesto ---
+  el.querySelector('#b-solicitados')?.addEventListener('click', () => {
+    let n = 0;
+    for (const s of solicitados) {
+      if (o.presupuesto.items.some(it => it.servicioId === s.id)) continue;
+      o.presupuesto.items.push({ id: nuevoId(), tipo: 'mo', desc: s.nombre, cant: 1, precio: s.valor, servicioId: s.id });
+      n++;
     }
-    if (o.etapa === 'espera_aut') lineas.push('', '¿Nos confirma si autoriza el trabajo?');
-    if (o.etapa === 'terminado') lineas.push('', 'Su vehículo está listo para retiro.');
-    lineas.push('', 'Quedamos atentos.');
-    const m = modal('Mensaje por WhatsApp', `
-      <div class="campo"><label for="m-txt">Puedes cambiar el texto antes de enviarlo</label><textarea id="m-txt" style="min-height:260px">${esc(lineas.join('\n'))}</textarea></div>
-      <p class="muted">Las fotos y el PDF se mandan aparte con "Enviar fotos" y "PDF / Imprimir".</p>
-      <div class="acciones"><button class="btn btn-verde" id="m-env">Abrir WhatsApp</button></div>`);
-    m.querySelector('#m-env').addEventListener('click', () => {
-      window.open(enlaceWsp(c.telefono, m.querySelector('#m-txt').value), '_blank', 'noopener');
-      m.cerrar();
-    });
+    pintarItems(); guardar();
+    aviso(n ? `${n} servicio(s) agregados al presupuesto` : 'Los servicios solicitados ya están en el presupuesto');
   });
 
-  // --- Enlace de seguimiento para el cliente ---
-  el.querySelector('#b-seg')?.addEventListener('click', async ev => {
+  // --- Selector de documento (para enviar o compartir) ---
+  const opcionesDoc = (elegido, conNinguno) => `
+    <div class="segmentos" role="radiogroup" aria-label="Documento">
+      ${Object.entries(TIPOS_DOC).map(([id, d]) => {
+        const sinItems = id !== 'ingreso' && !o.presupuesto.items.length;
+        return `<label title="${sinItems ? 'Primero arma el presupuesto' : ''}"><input type="radio" name="doc" value="${id}" ${elegido === id ? 'checked' : ''} ${sinItems ? 'disabled' : ''}><span style="${sinItems ? 'opacity:.45' : ''}">${d.titulo}</span></label>`;
+      }).join('')}
+      ${conNinguno ? `<label><input type="radio" name="doc" value="" ${!elegido ? 'checked' : ''}><span>Solo mensaje</span></label>` : ''}
+    </div>`;
+  const nombresSolicitados = solicitados.map(s => s.nombre);
+
+  // --- Enviar al cliente: mensaje con saludo del asesor + PDF ---
+  const abrirEnvio = (automatico = false) => {
     if (!c.telefono) { aviso('Falta el teléfono del cliente (Editar datos)', 'error'); return; }
-    const btn = ev.currentTarget;
-    btn.disabled = true; btn.textContent = 'Creando enlace…';
-    try {
-      const url = await crearSeguimiento(o);
-      const nombreTaller = ctx.config?.nombre || 'Núñez Automotriz';
-      const txt = `Hola ${c.nombre ? c.nombre.split(' ')[0] : ''}, le saluda ${nombreTaller}. ` +
-        `Aquí puede ver el estado de su vehículo ${v.patente}, las fotos y el presupuesto${o.presupuesto.items.length ? ', y aprobarlo' : ''}:\n${url}`;
-      window.open(enlaceWsp(c.telefono, txt), '_blank', 'noopener');
-    } catch (err) {
-      aviso(err.message || 'No se pudo crear el enlace (¿hay internet?)', 'error');
-    } finally {
-      btn.disabled = false; btn.textContent = 'Enlace de seguimiento';
-    }
+    let tipoDoc = documentoSugerido(o);
+    if (tipoDoc !== 'ingreso' && !o.presupuesto.items.length) tipoDoc = ['terminado', 'facturado'].includes(o.etapa) ? '' : 'ingreso';
+    let conEnlace = false;
+    const armarTexto = () => mensajeCliente(o, ctx, { asesor: asesor?.nombre, tipoDoc, solicitados: nombresSolicitados, enlace: conEnlace ? '(enlace de seguimiento)' : '' });
+    const m = modal(automatico ? '✅ Vehículo listo: avisa al cliente' : 'Enviar al cliente', `
+      ${automatico ? '<p class="aviso-cliente ok" style="margin-top:0">La orden pasó a <b>Terminado</b>. Este es el aviso para el cliente con la cuenta; revísalo y envíalo.</p>' : ''}
+      <div class="campo"><label>¿Qué documento le mandas?</label>${opcionesDoc(tipoDoc, true)}</div>
+      ${configurada() ? '<label class="check"><input type="checkbox" id="m-enlace"> Agregar enlace de seguimiento (el cliente ve el avance y puede aprobar el presupuesto)</label>' : ''}
+      <div class="campo"><label for="m-txt">Mensaje (puedes cambiarlo)</label><textarea id="m-txt" style="min-height:230px">${esc(armarTexto())}</textarea></div>
+      <p class="muted" id="m-ayuda"></p>
+      <div class="acciones">
+        <button class="btn btn-verde" id="m-env">Enviar por WhatsApp</button>
+        <button class="btn" id="m-copiar">Copiar mensaje</button>
+      </div>`);
+    const txt = m.querySelector('#m-txt');
+    let editado = false;
+    txt.addEventListener('input', () => { editado = true; });
+    // El PDF se prepara apenas se abre la ventana, para que al tocar "Enviar" esté listo
+    let pdfPromesa = null, pdfListo = null, mensajeListo = null;
+    const prepararPDF = () => { pdfListo = null; pdfPromesa = tipoDoc ? generarPDF(tipoDoc, o, ctx).catch(() => null) : null; };
+    prepararPDF();
+    const ayuda = () => {
+      m.querySelector('#m-ayuda').textContent = !tipoDoc
+        ? 'Se abre WhatsApp directo en el chat del cliente con el mensaje.'
+        : puedeCompartirArchivos([new File([''], 'x.pdf', { type: 'application/pdf' })])
+          ? 'Se abre el menú Compartir: elige WhatsApp y el chat del cliente. Va el PDF con el mensaje (también queda copiado, por si hay que pegarlo).'
+          : 'Se descarga el PDF y se abre WhatsApp con el mensaje: adjunta el PDF en el chat (clip 📎).';
+    };
+    ayuda();
+    const refrescarTexto = () => { if (!editado) txt.value = armarTexto(); ayuda(); };
+    m.addEventListener('change', ev => {
+      if (ev.target.name === 'doc') { tipoDoc = ev.target.value; refrescarTexto(); prepararPDF(); }
+      if (ev.target.id === 'm-enlace') { conEnlace = ev.target.checked; refrescarTexto(); }
+    });
+    m.querySelector('#m-copiar').addEventListener('click', async () => {
+      aviso((await copiarTexto(txt.value)) ? 'Mensaje copiado' : 'No se pudo copiar', 'ok');
+    });
+    m.querySelector('#m-env').addEventListener('click', async ev => {
+      const btn = ev.currentTarget;
+      // Segundo toque (Safari lo pide si el PDF tardó): se comparte al tiro lo ya preparado
+      if (pdfListo && mensajeListo) {
+        const r = await compartir([pdfListo], { texto: mensajeListo, titulo: pdfListo.name });
+        if (r === 'compartido') m.cerrar();
+        return;
+      }
+      btn.disabled = true; btn.textContent = 'Preparando…';
+      let terminado = true;
+      try {
+        let mensaje = txt.value;
+        if (conEnlace) {
+          const url = await crearSeguimiento(o);
+          mensaje = mensaje.includes('(enlace de seguimiento)') ? mensaje.replace('(enlace de seguimiento)', url) : mensaje + '\n' + url;
+        }
+        if (!tipoDoc) {
+          window.open(enlaceWsp(c.telefono, mensaje), '_blank', 'noopener');
+          m.cerrar(); return;
+        }
+        const pdf = (await pdfPromesa) || await generarPDF(tipoDoc, o, ctx);
+        copiarTexto(mensaje);
+        const r = await compartir([pdf], { texto: mensaje, titulo: pdf.name });
+        if (r === 'necesita-toque') {
+          pdfListo = pdf; mensajeListo = mensaje; terminado = false;
+          btn.disabled = false; btn.textContent = '📤 Tocar para compartir';
+          return;
+        }
+        if (r === 'no-disponible') {
+          descargarArchivo(pdf);
+          window.open(enlaceWsp(c.telefono, mensaje), '_blank', 'noopener');
+          aviso('PDF descargado: adjúntalo en el chat de WhatsApp que se abrió');
+        }
+        if (r !== 'cancelado') m.cerrar();
+      } catch (err) {
+        aviso(err.message || 'No se pudo preparar el envío', 'error');
+      } finally {
+        if (terminado) { btn.disabled = false; btn.textContent = 'Enviar por WhatsApp'; }
+      }
+    });
+  };
+  el.querySelector('#b-enviar').addEventListener('click', () => abrirEnvio());
+  precargarPDF();
+  if (sessionStorage.getItem('abrirEnvio') === o.id) {
+    sessionStorage.removeItem('abrirEnvio');
+    setTimeout(() => abrirEnvio(true), 300);
+  }
+
+  // --- Compartir PDF con cualquier persona (WhatsApp, correo, AirDrop…) o descargarlo ---
+  el.querySelector('#b-compartir').addEventListener('click', () => {
+    let tipoDoc = documentoSugerido(o);
+    if (tipoDoc !== 'ingreso' && !o.presupuesto.items.length) tipoDoc = 'ingreso';
+    const m = modal('Compartir', `
+      <div class="campo"><label>Documento</label>${opcionesDoc(tipoDoc, false)}</div>
+      <p class="muted">Se arma un PDF en una hoja con el logo, los datos${tipoDoc === 'ingreso' ? ', la recepción, las fotos y la firma' : ''}. Puedes mandarlo a quien quieras.</p>
+      <div class="acciones">
+        <button class="btn btn-rojo" id="c-compartir">Compartir…</button>
+        <button class="btn" id="c-bajar">Descargar PDF</button>
+        <button class="btn" id="c-fotos">Fotos sueltas</button>
+      </div>`);
+    m.addEventListener('change', ev => { if (ev.target.name === 'doc') tipoDoc = ev.target.value; });
+    const preparar = async (btn, accion) => {
+      const texto0 = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Armando PDF…';
+      try {
+        const pdf = await generarPDF(tipoDoc, o, ctx);
+        if (accion === 'bajar') { descargarArchivo(pdf); aviso('PDF descargado'); return; }
+        const r = await compartir([pdf], { titulo: pdf.name });
+        if (r === 'no-disponible') { descargarArchivo(pdf); aviso('Este equipo no tiene "Compartir": se descargó el PDF'); }
+        if (r === 'compartido') m.cerrar();
+      } catch (err) {
+        aviso(err.message || 'No se pudo armar el PDF', 'error');
+      } finally { btn.disabled = false; btn.textContent = texto0; }
+    };
+    m.querySelector('#c-compartir').addEventListener('click', ev => preparar(ev.currentTarget, 'compartir'));
+    m.querySelector('#c-bajar').addEventListener('click', ev => preparar(ev.currentTarget, 'bajar'));
+    m.querySelector('#c-fotos').addEventListener('click', async () => {
+      if (!fotos.length) { aviso('Esta orden no tiene fotos', 'error'); return; }
+      for (const f of fotos) if (!f.datos) f.datos = await descargarFoto(f);
+      const archivos = fotos.filter(f => f.datos).map((f, i) => dataUrlAArchivo(f.datos, `OT${o.numero}-${v.patente}-${i + 1}.jpg`));
+      const r = await compartir(archivos, { titulo: `Fotos OT ${o.numero}` });
+      if (r === 'no-disponible') { archivos.forEach(descargarArchivo); aviso('Fotos descargadas'); }
+    });
   });
 
   // --- Versiones anteriores de la orden (respaldo automático en la nube) ---
@@ -575,29 +694,12 @@ export async function detalle(el, [id], ctx) {
   });
 
   // --- Secciones extra: caja, mantención, recepción, historial del vehículo ---
-  extras(el.querySelector('#extras'), o, ctx, guardar);
-  marcarAprobacionVista(o);
-
-  // --- Compartir fotos (en el celular abre WhatsApp con las fotos) ---
-  el.querySelector('#b-compartir').addEventListener('click', async () => {
-    if (!fotos.length) { aviso('Esta orden no tiene fotos', 'error'); return; }
-    for (const f of fotos) if (!f.datos) f.datos = await descargarFoto(f);
-    const archivos = fotos.filter(f => f.datos).map((f, i) => dataUrlAArchivo(f.datos, `OT${o.numero}-${v.patente}-${i + 1}.jpg`));
-    if (navigator.canShare && navigator.canShare({ files: archivos })) {
-      try {
-        await navigator.share({ files: archivos, title: `OT ${o.numero} · ${v.patente}`, text: `Fotos de su vehículo ${v.patente} · ${ctx.config?.nombre || ''}` });
-      } catch (err) { if (err.name !== 'AbortError') aviso('No se pudo compartir', 'error'); }
-      return;
-    }
-    // En el computador: descargar las fotos para adjuntarlas en WhatsApp
-    for (const a of archivos) {
-      const url = URL.createObjectURL(a);
-      const link = Object.assign(document.createElement('a'), { href: url, download: a.name });
-      document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    }
-    aviso('Fotos descargadas. Adjúntalas en el chat de WhatsApp.');
+  // La recepción (estado del vehículo y firma) va junto al ingreso, antes de las fotos
+  extras(el.querySelector('#extras'), o, ctx, guardar).then(() => {
+    const rec = el.querySelector('#f-rec')?.closest('section');
+    if (rec) el.querySelector('#lugar-recepcion').appendChild(rec);
   });
+  marcarAprobacionVista(o);
 
   // --- Borrar ---
   el.querySelector('#b-borrar').addEventListener('click', async () => {

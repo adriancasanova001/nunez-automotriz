@@ -1,11 +1,11 @@
 // Permite abrir la app sin internet, instalarla y actualizarla.
 // IMPORTANTE: al publicar una versión nueva, cambiar VERSION. Así los equipos instalados
 // detectan la actualización y le muestran a Joel el aviso "Hay una actualización".
-const VERSION = '2026.12.07-5';
+const VERSION = '2026.12.08-1';
 const CACHE = 'nunez-taller-' + VERSION;
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/estilos.css',
-  './guia.html', './js/ayuda.js', './js/app.js', './js/db.js', './js/util.js', './js/nube.js', './js/config-nube.js', './js/vista.js',
+  './guia.html', './js/ayuda.js', './js/documentos.js', './js/app.js', './js/db.js', './js/util.js', './js/nube.js', './js/config-nube.js', './js/vista.js',
   './js/vistas/torre.js', './js/vistas/ordenes.js', './js/vistas/agenda.js',
   './js/vistas/informes.js', './js/vistas/ajustes.js', './js/vistas/imprimir.js',
   './js/vistas/orden-extras.js', './js/vistas/repuestos.js',
