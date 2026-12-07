@@ -30,7 +30,7 @@ export async function agenda(el, _p, ctx) {
         const pm = o.proximaMantencion;
         const vencida = pm.fecha < hoy;
         return `<li><span><b>${esc(o.vehiculo?.patente)}</b> · ${esc(o.cliente?.nombre || '')}<br>
-          <span class="muted">${esc(pm.nota || 'Mantención')} · ${vencida ? '<b style="color:#ff7b72">venció</b>' : 'toca'} el ${fecha(pm.fecha + 'T12:00')}${pm.km ? ' o a los ' + Number(pm.km).toLocaleString('es-CL') + ' km' : ''}</span></span>
+          <span class="muted">${esc(pm.nota || 'Mantención')} · ${vencida ? '<b class="txt-mal">venció</b>' : 'toca'} el ${fecha(pm.fecha + 'T12:00')}${pm.km ? ' o a los ' + Number(pm.km).toLocaleString('es-CL') + ' km' : ''}</span></span>
           <span class="acciones">${o.cliente?.telefono ? `<button class="btn btn-chico btn-verde" data-avisar="${o.id}">Avisar</button>` : ''}
           <button class="btn btn-chico" data-avisado="${o.id}">Ya avisé</button></span></li>`;
       }).join('')}</ul>

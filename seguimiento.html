@@ -6,16 +6,24 @@
   <title>Seguimiento de su vehículo · Núñez Automotriz</title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#07070a">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0a0d">
+  <meta name="color-scheme" content="light dark">
   <link rel="icon" href="img/icono-96.png">
-  <link rel="stylesheet" href="css/estilos.css?v=10">
+  <script>
+    // El cliente ve la página clara u oscura según su teléfono, con el rojo del taller
+    (function () {
+      var h = document.documentElement, oscuro = matchMedia('(prefers-color-scheme: dark)').matches;
+      h.dataset.tema = oscuro ? 'oscuro' : 'claro'; h.dataset.fondo = 'suave';
+      document.querySelector('meta[name="theme-color"]').content = oscuro ? '#0a0a0d' : '#f3f4f7';
+    })();
+  </script>
+  <link rel="stylesheet" href="css/estilos.css?v=12">
 </head>
 <body class="publica">
   <header class="barra">
     <span class="marca"><img src="img/icono-192.png" alt="" width="38" height="38"><span><b>NÚÑEZ</b> <em>AUTOMOTRIZ</em></span></span>
   </header>
   <main id="seg"><div class="vacio">Cargando información de su vehículo…</div></main>
-  <script type="module" src="js/seguimiento.js?v=2"></script>
+  <script type="module" src="js/seguimiento.js?v=3"></script>
 </body>
 </html>

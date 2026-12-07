@@ -133,8 +133,8 @@ export async function extras(cont, o, ctx, guardar) {
     cajaCuerpo.innerHTML = `
       <div class="caja-resumen">
         <div><span class="muted">Total</span><b>${pesos(total)}</b></div>
-        <div><span class="muted">Pagado</span><b style="color:#4ade80">${pesos(pag)}</b></div>
-        <div><span class="muted">Saldo</span><b style="color:${saldo > 0 ? '#ff7b72' : '#4ade80'}">${pesos(saldo)}</b></div>
+        <div><span class="muted">Pagado</span><b class="txt-ok">${pesos(pag)}</b></div>
+        <div><span class="muted">Saldo</span><b class="${saldo > 0 ? 'txt-mal' : 'txt-ok'}">${pesos(saldo)}</b></div>
       </div>
       ${(o.pagos || []).length ? `<ul class="lista">${o.pagos.map(p => `
         <li><span>${fecha(p.fecha)} · <b>${esc(p.forma)}</b>${p.nota ? ` <span class="muted">· ${esc(p.nota)}</span>` : ''}</span>

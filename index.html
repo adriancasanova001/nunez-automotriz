@@ -6,19 +6,24 @@
   <title>Núñez Automotriz · Gestión de taller</title>
   <meta name="description" content="Gestión de órdenes de trabajo, agenda e informes del taller Núñez Automotriz.">
   <meta name="theme-color" content="#07070a">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="img/icono-96.png" sizes="96x96">
   <link rel="icon" href="img/icono-512.png" sizes="512x512">
   <link rel="apple-touch-icon" href="img/icono-192.png">
   <script>
-    // Elegir celular / tablet / computador antes de dibujar, para que no "salte" el diseño
+    // Elegir pantalla (celular/tablet/PC), tema y colores antes de dibujar, para que no "salte" el diseño
     (function () {
-      var p = localStorage.getItem('nunez-vista') || 'auto', w = window.innerWidth;
-      document.documentElement.dataset.vista = p !== 'auto' ? p : (w < 700 ? 'celular' : w < 1100 ? 'tablet' : 'pc');
+      var h = document.documentElement, ls = localStorage, w = window.innerWidth;
+      var p = ls.getItem('nunez-vista') || 'auto';
+      h.dataset.vista = p !== 'auto' ? p : (w < 700 ? 'celular' : w < 1100 ? 'tablet' : 'pc');
+      var t = ls.getItem('nunez-tema') || 'auto';
+      h.dataset.tema = t !== 'auto' ? t : (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+      var a = ls.getItem('nunez-acento'); if (a) h.dataset.acento = a;
+      h.dataset.fondo = ls.getItem('nunez-fondo') || 'suave';
     })();
   </script>
-  <link rel="stylesheet" href="css/estilos.css?v=11">
+  <link rel="stylesheet" href="css/estilos.css?v=12">
 </head>
 <body>
   <header class="barra">

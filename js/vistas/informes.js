@@ -33,14 +33,14 @@ function graficoMeses(pagos, mesElegido) {
     return `<g tabindex="0" role="img" aria-label="${x.etiqueta}: ${pesos(x.total)}">
       <title>${x.etiqueta}: ${pesos(x.total)}</title>
       <rect x="${cx - paso / 2}" y="0" width="${paso}" height="${H}" fill="transparent"/>
-      ${h ? `<path d="M${cx - ancho / 2},${base} v${-(h - 4)} q0,-4 4,-4 h${ancho - 8} q4,0 4,4 v${h - 4} z" fill="${actual ? 'url(#grad-barra)' : 'rgba(255,255,255,.22)'}"/>` : ''}
+      ${h ? `<path d="M${cx - ancho / 2},${base} v${-(h - 4)} q0,-4 4,-4 h${ancho - 8} q4,0 4,4 v${h - 4} z" class="${actual ? 'barra-actual' : 'barra-otra'}"/>` : ''}
       ${actual || x.total === max ? `<text class="val" x="${cx}" y="${base - h - 8}" text-anchor="middle">${pesos(x.total)}</text>` : ''}
       <text class="eje" x="${cx}" y="${base + 18}" text-anchor="middle">${x.etiqueta}</text>
     </g>`;
   }).join('');
   return `<svg class="grafico" viewBox="0 0 ${W} ${H + 6}" role="group" aria-label="Ingresos cobrados por mes">
-    <defs><linearGradient id="grad-barra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4a2e"/><stop offset="1" stop-color="#9e0500"/></linearGradient></defs>
-    ${guias}<line class="guia" x1="0" x2="${W}" y1="${base}" y2="${base}" style="stroke:rgba(255,255,255,.2)"/>${barras}</svg>`;
+    <defs><linearGradient id="grad-barra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acento-1)"/><stop offset="1" style="stop-color:var(--acento-2)"/></linearGradient></defs>
+    ${guias}<line class="base" x1="0" x2="${W}" y1="${base}" y2="${base}"/>${barras}</svg>`;
 }
 
 // Cuándo se terminó el auto (si se saltó "Terminado", se usa "Facturado")

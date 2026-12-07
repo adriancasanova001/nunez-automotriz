@@ -1,7 +1,7 @@
 // Ajustes: datos del taller, servicios, técnicos y respaldo.
 import { db } from '../db.js';
 import { esc, pesos, aviso, modal, confirmar, datosFormulario } from '../util.js';
-import { VISTAS, preferenciaVista, vistaActual, cambiarVista, versionInstalada, buscarActualizacion } from '../vista.js';
+import { VISTAS, preferenciaVista, vistaActual, cambiarVista, versionInstalada, buscarActualizacion, TEMAS, ACENTOS, FONDOS, preferencia, cambiarPreferencia } from '../vista.js';
 
 export async function ajustes(el, _p, ctx) {
   const config = await ctx.recargarConfig();
@@ -46,6 +46,23 @@ export async function ajustes(el, _p, ctx) {
           <ul class="lista">${tecnicos.map(t => `
             <li style="${t.activo === false ? 'opacity:.5' : ''}"><span><b>${esc(t.nombre)}</b>${t.telefono ? `<br><span class="muted">${esc(t.telefono)}</span>` : ''}</span>
             <button class="btn btn-chico" data-tec="${t.id}">Editar</button></li>`).join('')}</ul>
+        </section>
+
+        <section class="tarjeta">
+          <h2>Apariencia</h2>
+          <p class="muted" style="margin-top:-.3rem">Se guarda en este equipo. Los PDF siempre salen en hoja blanca.</p>
+          <h3>Modo</h3>
+          <div class="opciones-vista" data-pref="tema" role="radiogroup" aria-label="Modo claro u oscuro">
+            ${TEMAS.map(t => `<label><input type="radio" name="tema" value="${t.id}" ${preferencia('tema') === t.id ? 'checked' : ''}><span><b>${t.nombre}</b><small>${t.detalle}</small></span></label>`).join('')}
+          </div>
+          <h3 style="margin-top:1rem">Color</h3>
+          <div class="colores" data-pref="acento" role="radiogroup" aria-label="Color principal">
+            ${ACENTOS.map(a => `<label><input type="radio" name="acento" value="${a.id}" ${preferencia('acento') === a.id ? 'checked' : ''}><i style="background:linear-gradient(135deg, ${a.color}, color-mix(in srgb, ${a.color} 60%, #000))"></i><span>${a.nombre}</span></label>`).join('')}
+          </div>
+          <h3 style="margin-top:1rem">Fondo</h3>
+          <div class="opciones-vista" data-pref="fondo" role="radiogroup" aria-label="Fondo">
+            ${FONDOS.map(f => `<label><input type="radio" name="fondo" value="${f.id}" ${preferencia('fondo') === f.id ? 'checked' : ''}><span><b>${f.nombre}</b><small>${f.detalle}</small></span></label>`).join('')}
+          </div>
         </section>
 
         <section class="tarjeta">
@@ -99,7 +116,12 @@ export async function ajustes(el, _p, ctx) {
   const NOMBRES_VISTA = { celular: 'Celular', tablet: 'Tablet', pc: 'Computador' };
   const pintarVista = () => { el.querySelector('#vista-actual').textContent = NOMBRES_VISTA[vistaActual()]; };
   pintarVista();
-  el.querySelector('.opciones-vista').addEventListener('change', ev => {
+  // --- Apariencia ---
+  el.querySelectorAll('[data-pref]').forEach(grupo => grupo.addEventListener('change', ev => {
+    cambiarPreferencia(grupo.dataset.pref, ev.target.value);
+  }));
+
+  el.querySelector('.opciones-vista[aria-label="Tipo de pantalla"]').addEventListener('change', ev => {
     cambiarVista(ev.target.value);
     pintarVista();
     aviso('Pantalla: ' + VISTAS.find(v => v.id === ev.target.value).nombre);

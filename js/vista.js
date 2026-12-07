@@ -36,7 +36,59 @@ export function cambiarVista(id) {
   aplicarVista();
 }
 
+// ---------- Tema: claro / oscuro / automático, color de acento y fondo ----------
+export const TEMAS = [
+  { id: 'auto', nombre: 'Automático', detalle: 'Claro de día u oscuro de noche, según el equipo' },
+  { id: 'claro', nombre: 'Claro', detalle: 'Fondo blanco, ideal con mucha luz' },
+  { id: 'oscuro', nombre: 'Oscuro', detalle: 'Fondo negro, descansa la vista' },
+];
+export const ACENTOS = [
+  { id: 'rojo', nombre: 'Rojo taller', color: '#e10600' },
+  { id: 'celeste', nombre: 'Celeste', color: '#0288d1' },
+  { id: 'grafito', nombre: 'Grafito', color: '#52525b' },
+  { id: 'verde', nombre: 'Verde', color: '#16a34a' },
+  { id: 'naranjo', nombre: 'Naranjo', color: '#ea580c' },
+  { id: 'morado', nombre: 'Morado', color: '#7c3aed' },
+];
+export const FONDOS = [
+  { id: 'suave', nombre: 'Degradado suave', detalle: 'Un toque de color, tenue' },
+  { id: 'liso', nombre: 'Liso', detalle: 'Sin degradado' },
+  { id: 'intenso', nombre: 'Degradado intenso', detalle: 'Más color en el fondo' },
+];
+const PREF = { tema: ['nunez-tema', 'auto'], acento: ['nunez-acento', 'rojo'], fondo: ['nunez-fondo', 'suave'] };
+
+export function preferencia(tipo) {
+  const [clave, def] = PREF[tipo];
+  return localStorage.getItem(clave) || def;
+}
+
+export function cambiarPreferencia(tipo, valor) {
+  const [clave, def] = PREF[tipo];
+  if (valor === def) localStorage.removeItem(clave); else localStorage.setItem(clave, valor);
+  aplicarTema();
+}
+
+const oscuroDelSistema = matchMedia('(prefers-color-scheme: dark)');
+
+export function temaActual() {
+  const t = preferencia('tema');
+  return t === 'auto' ? (oscuroDelSistema.matches ? 'oscuro' : 'claro') : t;
+}
+
+export function aplicarTema() {
+  const html = document.documentElement;
+  html.dataset.tema = temaActual();
+  const acento = preferencia('acento');
+  if (acento === 'rojo') delete html.dataset.acento; else html.dataset.acento = acento;
+  html.dataset.fondo = preferencia('fondo');
+  // Color de la barra del navegador / del iPhone
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = html.dataset.tema === 'claro' ? '#f3f4f7' : '#0a0a0d';
+}
+
 export function iniciarVista() {
+  aplicarTema();
+  oscuroDelSistema.addEventListener('change', () => { if (preferencia('tema') === 'auto') aplicarTema(); });
   aplicarVista();
   let t;
   const reajustar = () => { clearTimeout(t); t = setTimeout(aplicarVista, 120); };

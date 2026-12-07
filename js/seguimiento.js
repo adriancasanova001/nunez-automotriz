@@ -52,7 +52,7 @@ function pintar(o) {
     </div>
 
     <section class="tarjeta">
-      <h2>Estado: <span style="color:${etapaInterna?.color || '#fff'};filter:brightness(1.4)">${esc(PASOS[paso].nombre)}</span></h2>
+      <h2>Estado: <span style="color:var(--acento-texto)">${esc(PASOS[paso].nombre)}</span></h2>
       <ol class="pasos">${PASOS.map((p, i) => `<li class="${i < paso ? 'hecho' : i === paso ? 'actual' : ''}"><i>${i < paso || (i === PASOS.length - 1 && i === paso) ? '✓' : i + 1}</i><span>${esc(p.nombre)}</span></li>`).join('')}</ol>
       ${o.etapa === 'espera_aut' && !respondido ? '<p class="aviso-cliente ok" style="margin:.8rem 0 0">Estamos esperando su aprobación del presupuesto para continuar.</p>' : ''}
       ${o.etapa === 'espera_rep' || o.etapa === 'cliente_rep' ? '<p class="muted" style="margin:.8rem 0 0">Estamos esperando que lleguen los repuestos.</p>' : ''}

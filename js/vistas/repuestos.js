@@ -64,7 +64,7 @@ export async function repuestos(el, _p, ctx) {
           <div class="campo"><label for="r-co">Costo ($)</label><input id="r-co" name="costo" inputmode="numeric" value="${esc(r.costo ?? '')}"></div>
           <div class="campo"><label for="r-p">Precio de venta ($)</label><input id="r-p" name="precio" inputmode="numeric" value="${esc(r.precio ?? '')}"></div>
         </div>
-        ${(r.movimientos || []).length ? `<h3>Últimos movimientos</h3><ul class="lista">${[...r.movimientos].reverse().slice(0, 8).map(mv => `<li><span>${fecha(mv.fecha, true)} · ${esc(mv.nota || '')}</span><b style="color:${mv.cant < 0 ? '#ff7b72' : '#4ade80'}">${mv.cant > 0 ? '+' : ''}${mv.cant}</b></li>`).join('')}</ul>` : ''}
+        ${(r.movimientos || []).length ? `<h3>Últimos movimientos</h3><ul class="lista">${[...r.movimientos].reverse().slice(0, 8).map(mv => `<li><span>${fecha(mv.fecha, true)} · ${esc(mv.nota || '')}</span><b class="${mv.cant < 0 ? 'txt-mal' : 'txt-ok'}">${mv.cant > 0 ? '+' : ''}${mv.cant}</b></li>`).join('')}</ul>` : ''}
         <div class="acciones" style="margin-top:.8rem"><button class="btn btn-rojo" type="submit">Guardar</button>
         ${r.id ? '<button class="btn" type="button" id="r-borrar">Eliminar</button>' : ''}</div>
       </form>`);
