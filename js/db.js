@@ -144,7 +144,7 @@ export async function sembrar() {
   if (config) return;
   await db.guardar('config', {
     id: 'taller',
-    nombre: 'Núñez Automotriz',
+    nombre: 'JN Núñez Taller',
     lema: 'Servicio técnico y venta de repuestos',
     rut: '',
     direccion: '',

@@ -21,7 +21,7 @@ export function documentoSugerido(o) {
 
 // ---------- Mensaje al cliente con el saludo del asesor ----------
 export function mensajeCliente(o, ctx, { asesor, tipoDoc, enlace, solicitados = [] } = {}) {
-  const taller = ctx.config?.nombre || 'Núñez Automotriz';
+  const taller = ctx.config?.nombre || 'JN Núñez Taller';
   const c = o.cliente || {}, v = o.vehiculo || {};
   const nombre = (c.nombre || '').split(' ')[0];
   const auto = [v.marca, v.modelo].filter(Boolean).join(' ') || 'vehículo';
@@ -131,7 +131,7 @@ export async function generarPDF(tipo, o, ctx) {
     const logo = await imagenComoDataUrl('img/logo-blanco.jpg');
     doc.addImage(logo, 'JPEG', M, y - 2, 30, 30);
   } catch { /* sin logo */ }
-  texto(cfg.nombre || 'Núñez Automotriz', W - M, y + 4, { tam: 14, negrita: true, alinear: 'right' });
+  texto(cfg.nombre || 'JN Núñez Taller', W - M, y + 4, { tam: 14, negrita: true, alinear: 'right' });
   const datosTaller = [cfg.lema, cfg.rut && 'RUT ' + cfg.rut, cfg.direccion, cfg.telefono, cfg.correo].filter(Boolean);
   datosTaller.forEach((d, i) => texto(d, W - M, y + 10 + i * 4.3, { tam: 8.5, color: GRIS, alinear: 'right' }));
   y += 31;
@@ -276,7 +276,7 @@ export async function generarPDF(tipo, o, ctx) {
   const paginas = doc.getNumberOfPages();
   for (let p = 1; p <= paginas; p++) {
     doc.setPage(p);
-    texto(`${cfg.nombre || 'Núñez Automotriz'} · ${TIPOS_DOC[tipo].titulo} N° ${o.numero} · ${v.patente || ''}`, M, 290, { tam: 7.5, color: GRIS });
+    texto(`${cfg.nombre || 'JN Núñez Taller'} · ${TIPOS_DOC[tipo].titulo} N° ${o.numero} · ${v.patente || ''}`, M, 290, { tam: 7.5, color: GRIS });
     texto(`Página ${p} de ${paginas}`, W - M, 290, { tam: 7.5, color: GRIS, alinear: 'right' });
   }
 

@@ -84,7 +84,7 @@ export const TEMAS_AYUDA = [
     ruta: 'orden',
     resumen: 'Mándale al cliente el documento que corresponde a cada momento, con tu saludo de asesor.',
     pasos: [
-      '<b>Enviar al cliente</b> (botón verde): elige el documento y la app arma el mensaje con tu saludo ("Hola Francisco, te saluda Joel de Núñez Automotriz, soy tu asesor de servicio…") y el estado del auto. Puedes cambiar el texto.',
+      '<b>Enviar al cliente</b> (botón verde): elige el documento y la app arma el mensaje con tu saludo ("Hola Francisco, te saluda Joel de JN Núñez Taller, soy tu asesor de servicio…") y el estado del auto. Puedes cambiar el texto.',
       'Documentos: <b>Orden de ingreso</b> (al recibir el auto: patente, km, combustible, estado, fotos y firma), <b>Presupuesto</b> (cuando ya lo armaste) y <b>Orden de trabajo</b> (al terminar, con la cuenta). También puedes mandar <b>solo el mensaje</b>.',
       'En el celular se abre el menú <b>Compartir</b>: elige <b>WhatsApp</b> y el chat del cliente. Va el PDF con el mensaje; el mensaje también queda copiado por si hay que pegarlo.',
       'Marca <b>"Agregar enlace de seguimiento"</b> para que el cliente vea en vivo en qué etapa va su auto y pueda aprobar el presupuesto con un botón.',

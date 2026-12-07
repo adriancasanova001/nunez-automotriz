@@ -93,7 +93,7 @@ function pintar(o) {
     </section>` : ''}
 
     <section class="tarjeta" style="text-align:center">
-      <p style="margin:0 0 .6rem"><b>${esc(o.taller?.nombre || 'Núñez Automotriz')}</b><br><span class="muted">${esc(o.taller?.lema || '')}${o.taller?.direccion ? '<br>' + esc(o.taller.direccion) : ''}</span></p>
+      <p style="margin:0 0 .6rem"><b>${esc(o.taller?.nombre || 'JN Núñez Taller')}</b><br><span class="muted">${esc(o.taller?.lema || '')}${o.taller?.direccion ? '<br>' + esc(o.taller.direccion) : ''}</span></p>
       ${o.taller?.telefono ? `<a class="btn btn-verde" href="${enlaceWsp(o.taller.telefono, `Hola, consulto por mi vehículo ${v.patente} (orden N° ${o.numero}).`)}" target="_blank" rel="noopener">Escribir al taller por WhatsApp</a>` : ''}
     </section>`;
 

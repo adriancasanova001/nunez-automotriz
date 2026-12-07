@@ -74,7 +74,7 @@ function pantallaLogin() {
   document.body.classList.add('sin-sesion');
   vista.innerHTML = `
     <div class="login">
-      <img src="img/marca-negro.jpg" alt="Núñez Automotriz" class="login-logo">
+      <img src="img/marca-negro.jpg" alt="JN Núñez Taller" class="login-logo">
       <form id="f-login" class="tarjeta">
         <h1>Ingresar</h1>
         <div class="campo"><label for="l-correo">Correo</label><input id="l-correo" type="email" autocomplete="username" required></div>
