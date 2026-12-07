@@ -1,7 +1,7 @@
 // Permite abrir la app sin internet, instalarla y actualizarla.
 // IMPORTANTE: al publicar una versión nueva, cambiar VERSION. Así los equipos instalados
 // detectan la actualización y le muestran a Joel el aviso "Hay una actualización".
-const VERSION = '2026.12.08-5';
+const VERSION = '2026.12.08-6';
 const CACHE = 'nunez-taller-' + VERSION;
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/estilos.css',
@@ -9,7 +9,7 @@ const ARCHIVOS = [
   './js/vistas/torre.js', './js/vistas/ordenes.js', './js/vistas/agenda.js',
   './js/vistas/informes.js', './js/vistas/ajustes.js', './js/vistas/imprimir.js',
   './js/vistas/orden-extras.js', './js/vistas/repuestos.js', './js/vistas/danos.js',
-  './img/icono-192.png', './img/icono-512.png', './img/logo-negro.jpg', './img/logo-blanco.jpg', './img/marca-negro.jpg', './img/icono-96.png',
+  './img/icono-192.png', './img/icono-512.png', './img/logo-negro.jpg', './img/logo-blanco.jpg', './img/marca-negro.jpg', './img/icono-96.png', './img/auto/frente.jpg', './img/auto/lado.jpg', './img/auto/lado-der.jpg', './img/auto/atras.jpg', './img/auto/techo.jpg',
 ];
 
 self.addEventListener('install', e => {

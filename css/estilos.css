@@ -432,11 +432,12 @@ details.paso-plegable:not([open]) > summary::after { transform: rotate(-90deg); 
 /* Esquema del vehículo para marcar daños */
 .esquema-caja { margin-top: .6rem; border-radius: var(--radio-chico); border: 1px solid var(--gris-200); background: rgb(var(--tinta-rgb) / .02); padding: .8rem; display: flex; justify-content: center; }
 .esquema-caja svg { width: 100%; max-width: 460px; height: auto; max-height: 360px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.esquema-caja .zona { cursor: pointer; }
-@media (hover: hover) { .esquema-caja .zona:hover { fill: #dcebfb; } }
-.esquema-caja .zona-activa, .esquema-caja .zona-activa:hover { fill: #ffd9d6; stroke: #e10600; stroke-width: 2.4; }
-.esquema-caja { background: linear-gradient(180deg, #ffffff, #eef1f5); }
-html[data-tema="oscuro"] .esquema-caja { background: linear-gradient(180deg, #2a2d33, #1d1f24); }
+/* Zonas invisibles sobre la ilustración: se ven solo al pasar el mouse o al tocarlas */
+.esquema-caja .zona { fill: rgba(0, 0, 0, 0); stroke: none; cursor: pointer; transition: fill .12s; }
+@media (hover: hover) { .esquema-caja .zona:hover { fill: rgba(41, 182, 246, .16); stroke: rgba(41, 130, 200, .6); stroke-width: 3; } }
+.esquema-caja .zona-activa, .esquema-caja .zona-activa:hover { fill: rgba(225, 6, 0, .22); stroke: #e10600; stroke-width: 4; stroke-linejoin: round; }
+.esquema-caja, html[data-tema="oscuro"] .esquema-caja { background: #fff; border-color: var(--gris-200); }
+.esquema-caja svg[aria-label$="Techo"] { max-height: 520px; }
 .esquema-caja .marca { cursor: pointer; }
 .lista-danos { margin: .6rem 0 0; padding-left: 1.2rem; font-size: .9rem; line-height: 1.6; }
 .lista-danos li { cursor: pointer; list-style: none; margin-left: -1.2rem; padding: .2rem 0; }
