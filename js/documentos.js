@@ -190,7 +190,9 @@ export async function generarPDF(tipo, o, ctx) {
       tituloSeccion(`Daños marcados (${danos.length})`);
       const { lista, numeros } = numerarDanos(danos);
       const vistas = VISTAS_AUTO.filter(v => danos.some(d => d.vista === v.id));
-      const gap = 4, caja = Math.min(44, (ANCHO - gap * (vistas.length - 1)) / vistas.length), altoCaja = 30;
+      // Con pocas vistas, dibujos más grandes para que se vean bien las marcas
+      const pocas = vistas.length <= 2;
+      const gap = 4, caja = Math.min(pocas ? 82 : 44, (ANCHO - gap * (vistas.length - 1)) / vistas.length), altoCaja = pocas ? 40 : 30;
       espacio(altoCaja + 8);
       for (let i = 0; i < vistas.length; i++) {
         const img = await pngVista(vistas[i].id, danos, numeros);

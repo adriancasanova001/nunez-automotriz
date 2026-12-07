@@ -1,5 +1,6 @@
 // Esquema del vehículo en 5 vistas (frente, lados, atrás, techo) para marcar daños al recibirlo.
-// Se toca una pieza, se elige el tipo de daño y queda una marca numerada. Sale también en el PDF.
+// Se toca con el dedo el punto exacto del daño: queda una marca numerada ahí y se elige el tipo. Sale en el PDF.
+// Ilustración: sedán moderno plateado (capó largo, parabrisas inclinado, techo fastback, llantas de 10 rayos).
 import { db } from '../db.js';
 import { esc, aviso, modal, confirmar, comprimirFoto } from '../util.js';
 
@@ -12,128 +13,184 @@ export const TIPOS_DANO = [
   { id: 'otro', nombre: 'Otro', letra: 'O' },
 ];
 
-// Piezas de cada vista: sedán moderno (perfil bajo, parabrisas inclinado, techo tipo fastback, llantas grandes).
-// Coordenadas en el sistema de cada dibujo (viewBox).
+// Colores de la ilustración (iguales en pantalla y PDF: es un dibujo, no parte del tema)
+const C = {
+  borde: '#4a5361', linea: '#6b7584',
+  cuerpo1: '#fbfcfd', cuerpo2: '#dfe4ea', cuerpo3: '#b9c2cd',
+  vidrio1: '#a9cbe6', vidrio2: '#4c6b8a', vidrio3: '#2c3e52',
+  neumatico: '#1c1f24', llanta1: '#eef1f5', llanta2: '#9aa3ae', buje: '#3a414b',
+  led: '#e8f6ff', ledBorde: '#7fb8dc', rojo: '#d90f0f', sombra: '#000',
+  marca: '#e10600',
+};
+
+// Degradados de cada dibujo (ids con prefijo de la vista para no chocar)
+function defs(p) {
+  return `<defs>
+    <linearGradient id="${p}-pintura" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${C.cuerpo1}"/><stop offset=".55" stop-color="${C.cuerpo2}"/><stop offset="1" stop-color="${C.cuerpo3}"/>
+    </linearGradient>
+    <linearGradient id="${p}-vidrio" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${C.vidrio1}"/><stop offset=".55" stop-color="${C.vidrio2}"/><stop offset="1" stop-color="${C.vidrio3}"/>
+    </linearGradient>
+    <radialGradient id="${p}-llanta" cx=".4" cy=".35" r=".75">
+      <stop offset="0" stop-color="${C.llanta1}"/><stop offset="1" stop-color="${C.llanta2}"/>
+    </radialGradient>
+    <radialGradient id="${p}-sombra" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="${C.sombra}" stop-opacity=".28"/><stop offset="1" stop-color="${C.sombra}" stop-opacity="0"/>
+    </radialGradient>
+  </defs>`;
+}
+
+// Rueda de perfil con llanta de aleación de 10 rayos
+function rueda(cx, cy, r, p) {
+  const rayos = Array.from({ length: 10 }, (_, i) => {
+    const a = (i * 36 - 90) * Math.PI / 180, b = a + 0.16;
+    const r1 = r * 0.24, r2 = r * 0.62;
+    return `M${(cx + Math.cos(a) * r1).toFixed(1)},${(cy + Math.sin(a) * r1).toFixed(1)} L${(cx + Math.cos(a) * r2).toFixed(1)},${(cy + Math.sin(a) * r2).toFixed(1)} L${(cx + Math.cos(b) * r2).toFixed(1)},${(cy + Math.sin(b) * r2).toFixed(1)}Z`;
+  }).join(' ');
+  return `<g pointer-events="none">
+    <circle cx="${cx}" cy="${cy}" r="${r * 0.7}" fill="url(#${p}-llanta)" stroke="${C.buje}" stroke-width="1"/>
+    <path d="${rayos}" fill="${C.buje}" opacity=".55"/>
+    <circle cx="${cx}" cy="${cy}" r="${r * 0.22}" fill="url(#${p}-llanta)" stroke="${C.buje}" stroke-width="1"/>
+    <circle cx="${cx}" cy="${cy}" r="${r * 0.08}" fill="${C.buje}"/>
+  </g>`;
+}
+
+// ---------- LADO (auto mirando a la izquierda) · viewBox 480 x 200 ----------
 const LADO = [
-  { id: 'techo-lado', nombre: 'Techo (costado)', d: 'M118,118 C140,98 158,82 176,72 C190,66 206,64 228,64 L256,64 C276,65 290,72 304,86 L344,114 L300,110 C290,94 278,80 258,78 L196,78 C184,79 172,84 160,94 L130,116Z' },
-  { id: 'vidrio-del', nombre: 'Vidrio puerta delantera', d: 'M134,114 L162,94 C172,86 184,81 196,80 L206,80 L206,112Z', vidrio: true },
-  { id: 'vidrio-tras', nombre: 'Vidrio puerta trasera', d: 'M212,80 L256,80 C274,82 286,94 296,110 L212,112Z', vidrio: true },
-  { id: 'parachoque-del', nombre: 'Parachoque delantero (lado)', d: 'M12,156 C12,142 20,134 34,130 L62,125 L66,174 L24,174 C16,174 12,168 12,162Z' },
-  { id: 'guardabarro-del', nombre: 'Guardabarro delantero', d: 'M62,125 C84,121 104,118 122,116 L126,174 L66,174Z' },
-  { id: 'puerta-del', nombre: 'Puerta delantera', d: 'M122,116 L208,113 L208,174 L126,174Z' },
-  { id: 'puerta-tras', nombre: 'Puerta trasera', d: 'M208,113 L298,111 L292,174 L208,174Z' },
-  { id: 'guardabarro-tras', nombre: 'Guardabarro trasero', d: 'M298,111 L344,114 L346,174 L292,174Z' },
-  { id: 'parachoque-tras', nombre: 'Parachoque trasero (lado)', d: 'M344,114 L376,118 C386,120 390,128 390,138 L390,162 C390,170 384,174 376,174 L346,174Z' },
-  { id: 'espejo', nombre: 'Espejo lateral', d: 'M130,108 C134,100 144,98 152,100 L154,108 C148,112 138,113 130,112Z' },
-  { id: 'rueda-del', nombre: 'Rueda / llanta delantera', circulo: [92, 172, 28], llanta: true },
-  { id: 'rueda-tras', nombre: 'Rueda / llanta trasera', circulo: [316, 172, 28], llanta: true },
+  { id: 'techo-lado', nombre: 'Techo (costado)', d: 'M172,101 C196,86 222,70 248,62 C270,56 318,56 346,62 C372,70 398,86 414,98 L388,97 C376,86 358,73 340,68 C326,65 308,64 288,64 L288,99 L282,99 L280,64 C268,64 258,65 250,67 C226,73 204,86 184,100Z' },
+  { id: 'vidrio-del', nombre: 'Vidrio puerta delantera', d: 'M186,100 C205,87 227,74 250,68 C259,66 268,65 278,65 L280,100Z', vidrio: true },
+  { id: 'vidrio-tras', nombre: 'Vidrio puerta trasera', d: 'M290,65 C309,65 326,66 339,69 C357,74 374,86 386,97 L290,99Z', vidrio: true },
+  { id: 'parachoque-del', nombre: 'Parachoque delantero (lado)', d: 'M30,150 C22,148 19,139 23,130 L28,123 C36,117 52,114 70,112 L74,153 L40,153 C34,153 30,152 30,150Z' },
+  { id: 'guardabarro-del', nombre: 'Guardabarro delantero', d: 'M70,112 L172,101 L180,101 L180,153 L146,153 A34,34 0 0 0 78,153 L74,153Z' },
+  { id: 'puerta-del', nombre: 'Puerta delantera', d: 'M180,101 L282,100 L280,153 L180,153Z' },
+  { id: 'puerta-tras', nombre: 'Puerta trasera', d: 'M282,100 L374,98 L368,120 C352,124 336,136 330,153 L280,153Z' },
+  { id: 'guardabarro-tras', nombre: 'Guardabarro trasero', d: 'M374,98 L414,98 L440,102 C452,104 458,110 458,118 L456,132 L420,134 C410,134 404,141 398,153 L396,153 A34,34 0 0 0 330,153 C336,136 352,124 368,120Z' },
+  { id: 'parachoque-tras', nombre: 'Parachoque trasero (lado)', d: 'M456,132 L456,140 C455,148 450,152 440,153 L398,153 C404,141 410,134 420,134Z' },
+  { id: 'espejo', nombre: 'Espejo lateral', d: 'M188,97 C191,89 202,86 211,88 L213,97 C205,101 195,102 188,101Z' },
+  { id: 'rueda-del', nombre: 'Rueda / llanta delantera', circulo: [112, 158, 29] },
+  { id: 'rueda-tras', nombre: 'Rueda / llanta trasera', circulo: [362, 158, 29] },
 ];
-// Detalles de diseño (no se tocan): focos LED, manillas, línea de cintura y faldón
-const LADO_DETALLES = c => `
-  <path d="M16,140 C28,134 44,131 60,130" fill="none" stroke="${c.borde}" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-  <path d="M372,122 L389,126" fill="none" stroke="#e10600" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>
-  <path d="M66,136 L344,128" fill="none" stroke="${c.borde}" stroke-width="1" opacity=".35"/>
-  <path d="M126,170 L292,170" fill="none" stroke="${c.borde}" stroke-width="1" opacity=".3"/>
-  <rect x="180" y="128" width="16" height="3.5" rx="1.75" fill="${c.borde}" opacity=".55"/>
-  <rect x="268" y="127" width="16" height="3.5" rx="1.75" fill="${c.borde}" opacity=".55"/>`;
+const LADO_FONDO = p => `<ellipse cx="240" cy="186" rx="232" ry="9" fill="url(#${p}-sombra)"/>`;
+const LADO_DETALLES = p => `
+  <path d="M28,128 C40,121 58,117 78,116 L77,122 C60,123 43,127 31,133Z" fill="${C.led}" stroke="${C.ledBorde}" stroke-width="1"/>
+  <path d="M440,105 C450,107 456,112 457,119 L438,117Z" fill="${C.rojo}" opacity=".9"/>
+  <path d="M78,121 C170,110 300,105 452,110" fill="none" stroke="#fff" stroke-width="1.6" opacity=".9"/>
+  <path d="M80,124 C170,113 300,108 452,113" fill="none" stroke="${C.linea}" stroke-width=".8" opacity=".55"/>
+  <path d="M186,101 L388,98" fill="none" stroke="${C.borde}" stroke-width="1.6"/>
+  <path d="M150,147 L326,147" fill="none" stroke="${C.linea}" stroke-width="1" opacity=".5"/>
+  <rect x="246" y="110" width="20" height="4" rx="2" fill="${C.linea}"/>
+  <rect x="344" y="109" width="18" height="4" rx="2" fill="${C.linea}"/>
+  <path d="M262,61 C290,57 320,58 342,64" fill="none" stroke="#fff" stroke-width="1.4" opacity=".8"/>
+  <path d="M200,95 C222,80 240,72 258,69" fill="none" stroke="#fff" stroke-width="2" opacity=".35"/>
+  ${rueda(112, 158, 29, p)}${rueda(362, 158, 29, p)}`;
 
+// ---------- FRENTE · viewBox 300 x 220 (izquierda del dibujo = lado derecho del auto) ----------
 const FRENTE = [
-  { id: 'techo', nombre: 'Techo', d: 'M104,42 C130,38 170,38 196,42 L208,58 L92,58Z' },
-  { id: 'parabrisas', nombre: 'Parabrisas', d: 'M92,58 L208,58 L240,102 L60,102Z', vidrio: true },
-  { id: 'capo', nombre: 'Capó', d: 'M60,102 L240,102 C252,110 258,118 262,126 L38,126 C42,118 48,110 60,102Z' },
-  { id: 'parachoque-del', nombre: 'Parachoque delantero', d: 'M34,126 L266,126 C272,140 274,160 272,182 C271,192 264,198 254,198 L46,198 C36,198 29,192 28,182 C26,160 28,140 34,126Z' },
-  { id: 'parrilla', nombre: 'Parrilla', d: 'M102,140 L198,140 C204,152 206,164 202,176 L98,176 C94,164 96,152 102,140Z' },
-  { id: 'foco-del-izq', nombre: 'Foco delantero izquierdo', d: 'M38,130 L106,136 L102,146 C80,146 58,143 42,138Z', vidrio: true },
-  { id: 'foco-del-der', nombre: 'Foco delantero derecho', d: 'M262,130 L194,136 L198,146 C220,146 242,143 258,138Z', vidrio: true },
-  { id: 'espejo-izq', nombre: 'Espejo izquierdo', d: 'M28,92 C34,88 50,88 60,94 L58,108 C48,110 36,108 30,104Z' },
-  { id: 'espejo-der', nombre: 'Espejo derecho', d: 'M272,92 C266,88 250,88 240,94 L242,108 C252,110 264,108 270,104Z' },
-  { id: 'rueda-del-izq', nombre: 'Rueda delantera izquierda', rect: [46, 196, 34, 28] },
-  { id: 'rueda-del-der', nombre: 'Rueda delantera derecha', rect: [220, 196, 34, 28] },
+  { id: 'techo', nombre: 'Techo', d: 'M108,40 C130,35 170,35 192,40 L201,53 L99,53Z' },
+  { id: 'parabrisas', nombre: 'Parabrisas', d: 'M99,53 L201,53 C212,66 222,80 230,94 L70,94 C78,80 88,66 99,53Z', vidrio: true },
+  { id: 'capo', nombre: 'Capó', d: 'M70,94 L230,94 C246,100 258,108 266,118 L34,118 C42,108 54,100 70,94Z' },
+  { id: 'parachoque-del', nombre: 'Parachoque delantero', d: 'M34,118 L266,118 C272,128 274,150 272,172 C271,184 264,190 252,190 L48,190 C36,190 29,184 28,172 C26,150 28,128 34,118Z' },
+  { id: 'parrilla', nombre: 'Parrilla', d: 'M98,148 L202,148 C209,158 211,170 207,181 L93,181 C89,170 91,158 98,148Z' },
+  { id: 'foco-del-der', nombre: 'Foco delantero derecho', d: 'M36,122 L112,131 C110,138 105,142 96,142 C74,140 52,134 38,128Z', vidrio: true },
+  { id: 'foco-del-izq', nombre: 'Foco delantero izquierdo', d: 'M264,122 L188,131 C190,138 195,142 204,142 C226,140 248,134 262,128Z', vidrio: true },
+  { id: 'espejo-der', nombre: 'Espejo derecho', d: 'M22,84 C28,77 47,77 58,86 L58,99 C45,103 31,101 24,96Z' },
+  { id: 'espejo-izq', nombre: 'Espejo izquierdo', d: 'M278,84 C272,77 253,77 242,86 L242,99 C255,103 269,101 276,96Z' },
+  { id: 'rueda-del-der', nombre: 'Rueda delantera derecha', rect: [42, 186, 40, 24] },
+  { id: 'rueda-del-izq', nombre: 'Rueda delantera izquierda', rect: [218, 186, 40, 24] },
 ];
-const FRENTE_DETALLES = c => `
-  <path d="M106,150 L194,150 M104,160 L196,160 M104,169 L196,169" stroke="${c.borde}" stroke-width="1" opacity=".45"/>
-  <rect x="124" y="182" width="52" height="11" rx="2" fill="#fff" stroke="${c.borde}" stroke-width="1" opacity=".9"/>
-  <path d="M44,135 L100,140 M256,135 L200,140" stroke="#29b6f6" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
+const FRENTE_FONDO = p => `<ellipse cx="150" cy="210" rx="142" ry="8" fill="url(#${p}-sombra)"/>`;
+const FRENTE_DETALLES = p => `
+  <path d="M104,156 L196,156 M102,164 L198,164 M102,172 L198,172" stroke="${C.borde}" stroke-width="1.2" opacity=".5"/>
+  <circle cx="150" cy="139" r="6" fill="none" stroke="${C.borde}" stroke-width="1.4"/>
+  <path d="M42,127 L104,135 M258,127 L196,135" stroke="${C.ledBorde}" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="124" y="184" width="52" height="0.1" fill="none"/>
+  <path d="M46,176 L80,176 M220,176 L254,176" stroke="${C.borde}" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+  <path d="M110,104 C130,100 170,100 190,104" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/>
+  <path d="M112,60 L150,90" stroke="#fff" stroke-width="3" opacity=".25"/>
+  <rect x="122" y="160" width="56" height="0.1"/>`;
 
+// ---------- ATRÁS · viewBox 300 x 220 (izquierda del dibujo = lado izquierdo del auto) ----------
 const ATRAS = [
-  { id: 'techo', nombre: 'Techo', d: 'M104,42 C130,38 170,38 196,42 L208,58 L92,58Z' },
-  { id: 'luneta', nombre: 'Luneta (vidrio trasero)', d: 'M92,58 L208,58 L234,96 L66,96Z', vidrio: true },
-  { id: 'maletero', nombre: 'Maletero', d: 'M66,96 L234,96 C246,104 254,114 258,126 L42,126 C46,114 54,104 66,96Z' },
-  { id: 'parachoque-tras', nombre: 'Parachoque trasero', d: 'M34,126 L266,126 C272,140 274,160 272,182 C271,192 264,198 254,198 L46,198 C36,198 29,192 28,182 C26,160 28,140 34,126Z' },
-  { id: 'foco-tras-izq', nombre: 'Foco trasero izquierdo', d: 'M38,118 L112,124 L110,136 C86,136 60,133 40,128Z', vidrio: true },
-  { id: 'foco-tras-der', nombre: 'Foco trasero derecho', d: 'M262,118 L188,124 L190,136 C214,136 240,133 260,128Z', vidrio: true },
-  { id: 'rueda-tras-izq', nombre: 'Rueda trasera izquierda', rect: [46, 196, 34, 28] },
-  { id: 'rueda-tras-der', nombre: 'Rueda trasera derecha', rect: [220, 196, 34, 28] },
+  { id: 'techo', nombre: 'Techo', d: 'M108,40 C130,35 170,35 192,40 L201,53 L99,53Z' },
+  { id: 'luneta', nombre: 'Luneta (vidrio trasero)', d: 'M99,53 L201,53 C211,66 220,78 226,90 L74,90 C80,78 89,66 99,53Z', vidrio: true },
+  { id: 'maletero', nombre: 'Maletero', d: 'M74,90 L226,90 C244,96 256,106 264,120 L36,120 C44,106 56,96 74,90Z' },
+  { id: 'parachoque-tras', nombre: 'Parachoque trasero', d: 'M36,120 L264,120 C272,130 274,150 272,172 C271,184 264,190 252,190 L48,190 C36,190 29,184 28,172 C26,150 28,130 36,120Z' },
+  { id: 'foco-tras-izq', nombre: 'Foco trasero izquierdo', d: 'M38,116 L116,121 L114,134 C90,134 62,131 40,126Z', vidrio: true },
+  { id: 'foco-tras-der', nombre: 'Foco trasero derecho', d: 'M262,116 L184,121 L186,134 C210,134 238,131 260,126Z', vidrio: true },
+  { id: 'rueda-tras-izq', nombre: 'Rueda trasera izquierda', rect: [42, 186, 40, 24] },
+  { id: 'rueda-tras-der', nombre: 'Rueda trasera derecha', rect: [218, 186, 40, 24] },
 ];
-const ATRAS_DETALLES = c => `
-  <path d="M112,130 L188,130" stroke="#e10600" stroke-width="3" stroke-linecap="round" opacity=".75"/>
-  <path d="M44,124 L106,129 M256,124 L194,129" stroke="#e10600" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
-  <rect x="124" y="150" width="52" height="13" rx="2" fill="#fff" stroke="${c.borde}" stroke-width="1" opacity=".9"/>
-  <path d="M70,186 L104,186 M196,186 L230,186" stroke="${c.borde}" stroke-width="1.2" opacity=".45"/>`;
+const ATRAS_FONDO = FRENTE_FONDO;
+const ATRAS_DETALLES = p => `
+  <path d="M116,127 L184,127" stroke="${C.rojo}" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M44,122 L110,127 M256,122 L190,127" stroke="${C.rojo}" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M70,92 C120,86 180,86 230,92" fill="none" stroke="${C.borde}" stroke-width="1.6"/>
+  <rect x="122" y="146" width="56" height="14" rx="2.5" fill="#fff" stroke="${C.borde}" stroke-width="1"/>
+  <path d="M66,176 C74,174 86,174 94,176 M206,176 C214,174 226,174 234,176" stroke="${C.borde}" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>
+  <path d="M112,62 L150,86" stroke="#fff" stroke-width="3" opacity=".25"/>`;
 
+// ---------- TECHO (vista desde arriba, frente arriba) · viewBox 220 x 440 ----------
 const TECHO = [
-  { id: 'parachoque-del', nombre: 'Parachoque delantero', d: 'M58,40 C80,22 160,22 182,40 L192,58 L48,58Z' },
-  { id: 'capo', nombre: 'Capó', d: 'M48,58 L192,58 C196,90 198,112 196,134 L44,134 C42,112 44,90 48,58Z' },
-  { id: 'parabrisas', nombre: 'Parabrisas', d: 'M46,134 L194,134 L178,190 L62,190Z', vidrio: true },
-  { id: 'techo', nombre: 'Techo', d: 'M62,190 L178,190 C182,226 182,256 176,280 L64,280 C58,256 58,226 62,190Z' },
-  { id: 'luneta', nombre: 'Luneta', d: 'M64,280 L176,280 L188,330 L52,330Z', vidrio: true },
-  { id: 'maletero', nombre: 'Maletero', d: 'M52,330 L188,330 C190,352 190,374 188,392 L52,392 C50,374 50,352 52,330Z' },
-  { id: 'parachoque-tras', nombre: 'Parachoque trasero', d: 'M52,392 L188,392 L184,410 C164,424 76,424 56,410Z' },
-  { id: 'lado-izq', nombre: 'Costado izquierdo', d: 'M36,66 L46,58 C40,120 40,330 50,398 L38,392 C30,320 30,130 36,66Z' },
-  { id: 'lado-der', nombre: 'Costado derecho', d: 'M204,66 L194,58 C200,120 200,330 190,398 L202,392 C210,320 210,130 204,66Z' },
-  { id: 'espejo-izq', nombre: 'Espejo izquierdo', d: 'M36,148 C26,144 16,146 12,152 L16,162 C24,162 32,160 36,158Z' },
-  { id: 'espejo-der', nombre: 'Espejo derecho', d: 'M204,148 C214,144 224,146 228,152 L224,162 C216,162 208,160 204,158Z' },
+  { id: 'parachoque-del', nombre: 'Parachoque delantero', d: 'M62,36 C78,20 142,20 158,36 L170,58 L50,58Z' },
+  { id: 'capo', nombre: 'Capó', d: 'M50,58 L170,58 C176,90 178,114 176,136 L44,136 C42,114 44,90 50,58Z' },
+  { id: 'parabrisas', nombre: 'Parabrisas', d: 'M46,136 L174,136 C170,156 166,172 160,188 L60,188 C54,172 50,156 46,136Z', vidrio: true },
+  { id: 'techo', nombre: 'Techo', d: 'M60,188 L160,188 C164,222 164,256 160,286 L60,286 C56,256 56,222 60,188Z' },
+  { id: 'luneta', nombre: 'Luneta', d: 'M60,286 L160,286 C166,304 170,322 172,340 L48,340 C50,322 54,304 60,286Z', vidrio: true },
+  { id: 'maletero', nombre: 'Maletero', d: 'M48,340 L172,340 C174,360 174,380 170,396 L50,396 C46,380 46,360 48,340Z' },
+  { id: 'parachoque-tras', nombre: 'Parachoque trasero', d: 'M50,396 L170,396 C166,410 156,420 140,424 L80,424 C64,420 54,410 50,396Z' },
+  { id: 'lado-izq', nombre: 'Costado izquierdo', d: 'M34,72 C37,62 43,57 50,58 C42,110 40,330 50,396 C44,398 38,392 36,384 C28,300 28,150 34,72Z' },
+  { id: 'lado-der', nombre: 'Costado derecho', d: 'M186,72 C183,62 177,57 170,58 C178,110 180,330 170,396 C176,398 182,392 184,384 C192,300 192,150 186,72Z' },
+  { id: 'espejo-izq', nombre: 'Espejo izquierdo', d: 'M36,146 C26,142 14,144 10,152 L14,162 C22,162 30,160 36,158Z' },
+  { id: 'espejo-der', nombre: 'Espejo derecho', d: 'M184,146 C194,142 206,144 210,152 L206,162 C198,162 190,160 184,158Z' },
 ];
-const TECHO_DETALLES = c => `
-  <path d="M60,46 L92,40 M180,46 L148,40" stroke="#29b6f6" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
-  <path d="M60,404 L180,404" stroke="#e10600" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>`;
+const TECHO_FONDO = p => `
+  <ellipse cx="110" cy="226" rx="104" ry="214" fill="url(#${p}-sombra)"/>
+  <rect x="24" y="86" width="12" height="44" rx="5" fill="${C.neumatico}"/><rect x="184" y="86" width="12" height="44" rx="5" fill="${C.neumatico}"/>
+  <rect x="24" y="318" width="12" height="44" rx="5" fill="${C.neumatico}"/><rect x="184" y="318" width="12" height="44" rx="5" fill="${C.neumatico}"/>`;
+const TECHO_DETALLES = () => `
+  <path d="M62,40 L92,34 M158,40 L128,34" stroke="${C.ledBorde}" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M68,416 L152,416" stroke="${C.rojo}" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M110,62 L110,132 M86,70 C84,96 84,118 86,132 M134,70 C136,96 136,118 134,132" stroke="${C.linea}" stroke-width="1" opacity=".5" fill="none"/>
+  <path d="M76,200 C74,230 74,250 76,276" stroke="#fff" stroke-width="3" opacity=".55" fill="none"/>
+  <path d="M70,146 L96,182" stroke="#fff" stroke-width="3" opacity=".25"/>`;
 
 export const VISTAS_AUTO = [
-  { id: 'frente', nombre: 'Frente', ancho: 300, alto: 236, piezas: FRENTE, detalles: FRENTE_DETALLES },
-  { id: 'izquierda', nombre: 'Lado izquierdo', ancho: 400, alto: 210, piezas: LADO, detalles: LADO_DETALLES },
-  { id: 'derecha', nombre: 'Lado derecho', ancho: 400, alto: 210, piezas: LADO, detalles: LADO_DETALLES, espejo: true },
-  { id: 'atras', nombre: 'Atrás', ancho: 300, alto: 236, piezas: ATRAS, detalles: ATRAS_DETALLES },
-  { id: 'techo', nombre: 'Techo', ancho: 240, alto: 440, piezas: TECHO, detalles: TECHO_DETALLES },
+  { id: 'frente', nombre: 'Frente', ancho: 300, alto: 220, piezas: FRENTE, fondo: FRENTE_FONDO, detalles: FRENTE_DETALLES },
+  { id: 'izquierda', nombre: 'Lado izquierdo', ancho: 480, alto: 200, piezas: LADO, fondo: LADO_FONDO, detalles: LADO_DETALLES },
+  { id: 'derecha', nombre: 'Lado derecho', ancho: 480, alto: 200, piezas: LADO, fondo: LADO_FONDO, detalles: LADO_DETALLES, espejo: true },
+  { id: 'atras', nombre: 'Atrás', ancho: 300, alto: 220, piezas: ATRAS, fondo: ATRAS_FONDO, detalles: ATRAS_DETALLES },
+  { id: 'techo', nombre: 'Techo', ancho: 220, alto: 440, piezas: TECHO, fondo: TECHO_FONDO, detalles: TECHO_DETALLES },
 ];
 
-const COLORES_PANTALLA = { cuerpo: 'rgb(var(--tinta-rgb) / .06)', vidrio: 'rgb(41 182 246 / .22)', borde: 'var(--gris-600)', rueda: '#2b2d33', llanta: '#c9ced6', marca: '#e10600', texto: '#fff', etiqueta: 'var(--gris-600)' };
-const COLORES_PDF = { cuerpo: '#f1f3f6', vidrio: '#d6ecfa', borde: '#4b5563', rueda: '#2b2d33', llanta: '#c9ced6', marca: '#e10600', texto: '#ffffff', etiqueta: '#6b7280' };
-
-function forma(p, c, conZona) {
-  const relleno = p.circulo || p.rect ? c.rueda : p.vidrio ? c.vidrio : c.cuerpo;
-  const attrs = `fill="${relleno}" stroke="${c.borde}" stroke-width="1.6" stroke-linejoin="round"${conZona ? ` data-zona="${p.id}" class="zona"` : ''}`;
-  if (p.circulo) {
-    const [cx, cy, r] = p.circulo;
-    // Llanta de aleación: aro claro y 5 rayos
-    const rayos = Array.from({ length: 5 }, (_, i) => {
-      const a = (i * 72 - 90) * Math.PI / 180;
-      return `M${cx + Math.cos(a) * r * 0.2},${cy + Math.sin(a) * r * 0.2} L${cx + Math.cos(a) * r * 0.58},${cy + Math.sin(a) * r * 0.58}`;
-    }).join(' ');
-    return `<circle cx="${cx}" cy="${cy}" r="${r}" ${attrs}/>
-      <circle cx="${cx}" cy="${cy}" r="${r * 0.64}" fill="${c.llanta}" stroke="${c.borde}" stroke-width="1.2" pointer-events="none"/>
-      <path d="${rayos}" stroke="${c.borde}" stroke-width="3.2" stroke-linecap="round" pointer-events="none" opacity=".75"/>
-      <circle cx="${cx}" cy="${cy}" r="${r * 0.14}" fill="${c.borde}" pointer-events="none"/>`;
-  }
-  if (p.rect) return `<rect x="${p.rect[0]}" y="${p.rect[1]}" width="${p.rect[2]}" height="${p.rect[3]}" rx="6" ${attrs}/>`;
+function forma(p, pref, conZona, resaltada) {
+  const relleno = p.circulo || p.rect ? C.neumatico : p.vidrio ? `url(#${pref}-vidrio)` : `url(#${pref}-pintura)`;
+  const attrs = `fill="${relleno}" stroke="${C.borde}" stroke-width="1.3" stroke-linejoin="round"${conZona ? ` data-zona="${p.id}" class="zona${resaltada ? ' zona-activa' : ''}"` : ''}`;
+  if (p.circulo) return `<circle cx="${p.circulo[0]}" cy="${p.circulo[1]}" r="${p.circulo[2]}" ${attrs}/>`;
+  if (p.rect) return `<rect x="${p.rect[0]}" y="${p.rect[1]}" width="${p.rect[2]}" height="${p.rect[3]}" rx="7" ${attrs}/>`;
   return `<path d="${p.d}" ${attrs}/>`;
 }
 
-// SVG de una vista con sus marcas. numeros: mapa id de marca → número que se muestra
-export function svgVista(vista, danos, { pdf = false, numeros = null } = {}) {
+// SVG de una vista con sus marcas. numeros: mapa id de marca → número; resaltar: id de pieza a destacar
+export function svgVista(vista, danos, { pdf = false, numeros = null, resaltar = null } = {}) {
   const v = VISTAS_AUTO.find(x => x.id === vista);
-  const c = pdf ? COLORES_PDF : COLORES_PANTALLA;
-  const piezas = v.piezas.map(p => forma(p, c, !pdf)).join('') + `<g pointer-events="none">${v.detalles ? v.detalles(c) : ''}</g>`;
-  const dibujo = v.espejo ? `<g transform="translate(${v.ancho},0) scale(-1,1)">${piezas}</g>` : piezas;
+  const pref = 'auto-' + vista + (pdf ? '-pdf' : '');
+  const cuerpo = (v.fondo ? v.fondo(pref) : '') + v.piezas.map(p => forma(p, pref, !pdf, p.id === resaltar)).join('') +
+    `<g pointer-events="none">${v.detalles ? v.detalles(pref) : ''}</g>`;
+  const dibujo = v.espejo ? `<g transform="translate(${v.ancho},0) scale(-1,1)">${cuerpo}</g>` : cuerpo;
   const marcas = danos.filter(d => d.vista === vista).map(d => {
     const n = numeros ? numeros.get(d.id) : '';
     return `<g class="marca" data-marca="${d.id}" transform="translate(${d.x},${d.y})">
-      <circle r="11" fill="${c.marca}" stroke="#fff" stroke-width="2.5"/>
-      <text text-anchor="middle" dy="4.2" font-size="12" font-weight="700" font-family="Arial, sans-serif" fill="${c.texto}">${n}</text></g>`;
+      <circle r="12" fill="${C.marca}" opacity=".25"/>
+      <circle r="9" fill="${C.marca}" stroke="#fff" stroke-width="2.2"/>
+      <text text-anchor="middle" dy="3.8" font-size="11" font-weight="700" font-family="Arial, sans-serif" fill="#fff">${n}</text></g>`;
   }).join('');
+  const etq = pdf ? '#6b7280' : 'var(--gris-600)';
   const lados = vista === 'frente' || vista === 'atras'
-    ? `<text x="14" y="${v.alto - 4}" font-size="11" font-family="Arial, sans-serif" fill="${c.etiqueta}">${vista === 'frente' ? 'Der.' : 'Izq.'}</text><text x="${v.ancho - 14}" y="${v.alto - 4}" text-anchor="end" font-size="11" font-family="Arial, sans-serif" fill="${c.etiqueta}">${vista === 'frente' ? 'Izq.' : 'Der.'}</text>`
-    : vista === 'techo' ? `<text x="${v.ancho / 2}" y="12" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="${c.etiqueta}">Adelante</text>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v.ancho} ${v.alto}" width="${v.ancho}" height="${v.alto}" class="esquema-auto" role="img" aria-label="Vehículo: ${esc(v.nombre)}">${dibujo}${lados}${marcas}</svg>`;
+    ? `<text x="10" y="${v.alto - 4}" font-size="11" font-family="Arial, sans-serif" fill="${etq}">${vista === 'frente' ? 'Der.' : 'Izq.'}</text><text x="${v.ancho - 10}" y="${v.alto - 4}" text-anchor="end" font-size="11" font-family="Arial, sans-serif" fill="${etq}">${vista === 'frente' ? 'Izq.' : 'Der.'}</text>`
+    : vista === 'techo' ? `<text x="${v.ancho / 2}" y="12" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="${etq}">Adelante ▲</text>`
+      : `<text x="${vista === 'izquierda' ? 10 : v.ancho - 10}" y="14" text-anchor="${vista === 'izquierda' ? 'start' : 'end'}" font-size="11" font-family="Arial, sans-serif" fill="${etq}">◀ Adelante</text>`.replace('◀ Adelante', vista === 'izquierda' ? '◀ Adelante' : 'Adelante ▶');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v.ancho} ${v.alto}" width="${v.ancho}" height="${v.alto}" class="esquema-auto" role="img" aria-label="Vehículo: ${esc(v.nombre)}">${defs(pref)}${dibujo}${lados}${marcas}</svg>`;
 }
 
 function nombrePieza(vista, zona) {
@@ -193,9 +250,12 @@ export function montarDanos(cont, o, guardar, alCambiarFotos) {
   const caja = cont.querySelector('#esquema');
   const lista = cont.querySelector('#lista-danos');
 
-  const pintar = () => {
+  // provisional: marca nueva mientras se elige el tipo de daño (se ve en el punto tocado, con la pieza resaltada)
+  const pintar = (provisional = null) => {
     const { lista: ordenados, numeros } = numerarDanos(o.recepcion.danos);
-    caja.innerHTML = svgVista(vista, o.recepcion.danos, { numeros });
+    const marcas = provisional ? [...o.recepcion.danos, provisional] : o.recepcion.danos;
+    if (provisional) numeros.set(provisional.id, ordenados.length + 1);
+    caja.innerHTML = svgVista(vista, marcas, { numeros, resaltar: provisional?.zona });
     lista.innerHTML = ordenados.length ? ordenados.map(d => `<li data-editar="${d.id}"><b>${numeros.get(d.id)}.</b> ${esc(textoDano(d))}${d.fotoId ? ' 📷' : ''}</li>`).join('')
       : '<li class="muted" style="list-style:none;margin-left:-1.2rem">Sin daños marcados.</li>';
     for (const v of VISTAS_AUTO) {
@@ -218,7 +278,7 @@ export function montarDanos(cont, o, guardar, alCambiarFotos) {
           <button class="btn btn-rojo" type="submit">${nuevo ? 'Marcar daño' : 'Guardar'}</button>
           ${nuevo ? '' : '<button class="btn" type="button" id="d-borrar">Quitar marca</button>'}
         </div>
-      </form>`);
+      </form>`, { onCerrar: () => pintar() });
     let fotoNueva = null;
     m.querySelector('#d-foto').addEventListener('change', async ev => {
       const archivo = ev.target.files[0];
@@ -257,13 +317,16 @@ export function montarDanos(cont, o, guardar, alCambiarFotos) {
     if (marca) { editar(o.recepcion.danos.find(d => d.id === marca.dataset.marca)); return; }
     const zona = ev.target.closest('[data-zona]');
     if (!zona) return;
+    // Punto exacto donde tocó el dedo, en las coordenadas del dibujo
     const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    editar({
+    const nueva = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       vista, zona: zona.dataset.zona, pieza: nombrePieza(vista, zona.dataset.zona),
       x: Math.round(p.x), y: Math.round(p.y), creado: new Date().toISOString(),
-    }, true);
+    };
+    pintar(nueva);
+    editar(nueva, true);
   });
   lista.addEventListener('click', ev => {
     const li = ev.target.closest('[data-editar]');
