@@ -595,12 +595,14 @@ export async function detalle(el, [id], ctx) {
     if (!c.telefono) { aviso('Falta el teléfono del cliente (Editar datos)', 'error'); return; }
     let tipoDoc = documentoSugerido(o);
     if (tipoDoc !== 'ingreso' && !o.presupuesto.items.length) tipoDoc = ['terminado', 'facturado'].includes(o.etapa) ? '' : 'ingreso';
-    let conEnlace = false;
-    const armarTexto = () => mensajeCliente(o, ctx, { asesor: asesor?.nombre, tipoDoc, solicitados: nombresSolicitados, enlace: conEnlace ? '(enlace de seguimiento)' : '' });
+    let conEnlace = configurada();
+    // El enlace de seguimiento se crea apenas se abre la ventana (así el mensaje ya lo trae)
+    let enlacePromesa = null, urlEnlace = '';
+    const armarTexto = () => mensajeCliente(o, ctx, { asesor: asesor?.nombre, tipoDoc, solicitados: nombresSolicitados, enlace: conEnlace ? (urlEnlace || '(enlace de seguimiento)') : '' });
     const m = modal(automatico ? '✅ Vehículo listo: avisa al cliente' : 'Enviar al cliente', `
       ${automatico ? '<p class="aviso-cliente ok" style="margin-top:0">La orden pasó a <b>Terminado</b>. Este es el aviso para el cliente con la cuenta; revísalo y envíalo.</p>' : ''}
       <div class="campo"><label>¿Qué documento le mandas?</label>${opcionesDoc(tipoDoc, true)}</div>
-      ${configurada() ? '<label class="check"><input type="checkbox" id="m-enlace"> Agregar enlace de seguimiento (el cliente ve el avance y puede aprobar el presupuesto)</label>' : ''}
+      ${configurada() ? '<label class="check"><input type="checkbox" id="m-enlace" checked> Agregar enlace de seguimiento en vivo (el cliente ve el avance y puede aprobar el presupuesto)</label>' : ''}
       <div class="campo"><label for="m-txt">Mensaje (puedes cambiarlo)</label><textarea id="m-txt" style="min-height:230px">${esc(armarTexto())}</textarea></div>
       <p class="muted" id="m-ayuda"></p>
       <div class="acciones">
@@ -611,63 +613,85 @@ export async function detalle(el, [id], ctx) {
     let editado = false;
     txt.addEventListener('input', () => { editado = true; });
     // El PDF se prepara apenas se abre la ventana, para que al tocar "Enviar" esté listo
-    let pdfPromesa = null, pdfListo = null, mensajeListo = null;
-    const prepararPDF = () => { pdfListo = null; pdfPromesa = tipoDoc ? generarPDF(tipoDoc, o, ctx).catch(() => null) : null; };
+    let pdfPromesa = null;
+    const prepararPDF = () => { pdfPromesa = tipoDoc ? generarPDF(tipoDoc, o, ctx).catch(() => null) : null; };
     prepararPDF();
     const ayuda = () => {
       m.querySelector('#m-ayuda').textContent = !tipoDoc
         ? 'Se abre WhatsApp directo en el chat del cliente con el mensaje.'
         : puedeCompartirArchivos([new File([''], 'x.pdf', { type: 'application/pdf' })])
-          ? 'Se abre el menú Compartir: elige WhatsApp y el chat del cliente. Va el PDF con el mensaje (también queda copiado, por si hay que pegarlo).'
+          ? 'Son 2 toques: 1️⃣ se abre Compartir para mandar el PDF (elige WhatsApp y el chat del cliente) y 2️⃣ se abre el chat del cliente con el mensaje' + (conEnlace ? ' y el enlace de seguimiento.' : '.')
           : 'Se descarga el PDF y se abre WhatsApp con el mensaje: adjunta el PDF en el chat (clip 📎).';
     };
     ayuda();
+    const crearEnlace = () => {
+      if (!navigator.onLine) return;
+      enlacePromesa = crearSeguimiento(o).then(url => { urlEnlace = url; txt.value = txt.value.replace('(enlace de seguimiento)', url); return url; });
+      enlacePromesa.catch(() => { enlacePromesa = null; });
+    };
+    if (conEnlace) crearEnlace();
     const refrescarTexto = () => { if (!editado) txt.value = armarTexto(); ayuda(); };
     m.addEventListener('change', ev => {
       if (ev.target.name === 'doc') { tipoDoc = ev.target.value; refrescarTexto(); prepararPDF(); }
-      if (ev.target.id === 'm-enlace') { conEnlace = ev.target.checked; refrescarTexto(); }
+      if (ev.target.id === 'm-enlace') { conEnlace = ev.target.checked; refrescarTexto(); if (conEnlace && !enlacePromesa) crearEnlace(); }
     });
     m.querySelector('#m-copiar').addEventListener('click', async () => {
       aviso((await copiarTexto(txt.value)) ? 'Mensaje copiado' : 'No se pudo copiar', 'ok');
     });
-    m.querySelector('#m-env').addEventListener('click', async ev => {
-      const btn = ev.currentTarget;
-      // Segundo toque (Safari lo pide si el PDF tardó): se comparte al tiro lo ya preparado
-      if (pdfListo && mensajeListo) {
-        const r = await compartir([pdfListo], { texto: mensajeListo, titulo: pdfListo.name });
-        if (r === 'compartido') m.cerrar();
-        return;
+    // Envío en 2 pasos (WhatsApp en Android bota el texto cuando va con un archivo):
+    // 1) se comparte el PDF; 2) se abre el chat del cliente con el mensaje y el enlace de seguimiento.
+    const btnEnv = m.querySelector('#m-env');
+    let paso = 1, pdfListo = null, mensajeFinal = null;
+    const prepararMensaje = async () => {
+      let mensaje = txt.value;
+      if (conEnlace) {
+        const url = await (enlacePromesa || (enlacePromesa = crearSeguimiento(o)));
+        mensaje = mensaje.includes('(enlace de seguimiento)') ? mensaje.replace('(enlace de seguimiento)', url)
+          : mensaje.includes(url) ? mensaje : mensaje + '\n' + url;
       }
-      btn.disabled = true; btn.textContent = 'Preparando…';
-      let terminado = true;
+      return mensaje;
+    };
+    const irAlPaso2 = () => {
+      paso = 2;
+      btnEnv.disabled = false;
+      btnEnv.textContent = conEnlace ? '2️⃣ Enviar mensaje con el enlace' : '2️⃣ Enviar el mensaje';
+      m.querySelector('#m-ayuda').innerHTML = '<b>✓ PDF enviado.</b> Ahora toca el botón verde: se abre el chat del cliente con el mensaje' + (conEnlace ? ' y el enlace de seguimiento en vivo' : '') + '. Solo falta tocar enviar en WhatsApp.';
+    };
+    const compartirPDF = async () => {
+      const r = await compartir([pdfListo], { titulo: pdfListo.name });
+      if (r === 'compartido') { irAlPaso2(); return; }
+      if (r === 'necesita-toque') { btnEnv.disabled = false; btnEnv.textContent = '1️⃣ Tocar para enviar el PDF'; return; }
+      if (r === 'no-disponible') {
+        descargarArchivo(pdfListo);
+        window.open(enlaceWsp(c.telefono, mensajeFinal), '_blank', 'noopener');
+        aviso('PDF descargado: adjúntalo en el chat de WhatsApp que se abrió');
+        m.cerrar(); return;
+      }
+      btnEnv.disabled = false; btnEnv.textContent = '1️⃣ Enviar PDF'; // cancelado
+    };
+    btnEnv.textContent = tipoDoc ? '1️⃣ Enviar PDF' : 'Enviar por WhatsApp';
+    m.addEventListener('change', ev => { if (ev.target.name === 'doc') pdfListo = null; if (ev.target.name === 'doc' && paso === 1) btnEnv.textContent = tipoDoc ? '1️⃣ Enviar PDF' : 'Enviar por WhatsApp'; });
+    btnEnv.addEventListener('click', async () => {
+      if (paso === 2) {
+        window.open(enlaceWsp(c.telefono, mensajeFinal), '_blank', 'noopener');
+        m.cerrar(); return;
+      }
+      // Segundo toque (Safari lo pide si el PDF tardó): se comparte al tiro lo ya preparado
+      if (pdfListo && mensajeFinal) { await compartirPDF(); return; }
+      btnEnv.disabled = true; btnEnv.textContent = 'Preparando…';
       try {
-        let mensaje = txt.value;
-        if (conEnlace) {
-          const url = await crearSeguimiento(o);
-          mensaje = mensaje.includes('(enlace de seguimiento)') ? mensaje.replace('(enlace de seguimiento)', url) : mensaje + '\n' + url;
-        }
+        mensajeFinal = await prepararMensaje();
+        copiarTexto(mensajeFinal);
         if (!tipoDoc) {
-          window.open(enlaceWsp(c.telefono, mensaje), '_blank', 'noopener');
+          window.open(enlaceWsp(c.telefono, mensajeFinal), '_blank', 'noopener');
           m.cerrar(); return;
         }
-        const pdf = (await pdfPromesa) || await generarPDF(tipoDoc, o, ctx);
-        copiarTexto(mensaje);
-        const r = await compartir([pdf], { texto: mensaje, titulo: pdf.name });
-        if (r === 'necesita-toque') {
-          pdfListo = pdf; mensajeListo = mensaje; terminado = false;
-          btn.disabled = false; btn.textContent = '📤 Tocar para compartir';
-          return;
-        }
-        if (r === 'no-disponible') {
-          descargarArchivo(pdf);
-          window.open(enlaceWsp(c.telefono, mensaje), '_blank', 'noopener');
-          aviso('PDF descargado: adjúntalo en el chat de WhatsApp que se abrió');
-        }
-        if (r !== 'cancelado') m.cerrar();
+        pdfListo = (await pdfPromesa) || await generarPDF(tipoDoc, o, ctx);
+        await compartirPDF();
       } catch (err) {
         aviso(err.message || 'No se pudo preparar el envío', 'error');
-      } finally {
-        if (terminado) { btn.disabled = false; btn.textContent = 'Enviar por WhatsApp'; }
+        pdfListo = null; mensajeFinal = null;
+        btnEnv.disabled = false; btnEnv.textContent = tipoDoc ? '1️⃣ Enviar PDF' : 'Enviar por WhatsApp';
       }
     });
   };
