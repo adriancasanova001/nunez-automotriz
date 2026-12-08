@@ -110,7 +110,7 @@ export async function extras(cont, o, ctx, guardar, alCambiarFotos) {
             <button class="btn btn-chico" type="button" id="b-firma-limpiar">${rec.firma ? 'Volver a firmar' : 'Borrar firma'}</button>
           </div>
         </div>
-        <button class="btn btn-rojo" type="submit">Guardar recepción</button>
+        <div class="acciones barra-guardar"><button class="btn btn-rojo" type="submit">Guardar recepción</button></div>
       </form>
     </section>
 

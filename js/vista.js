@@ -94,6 +94,26 @@ export function iniciarVista() {
   const reajustar = () => { clearTimeout(t); t = setTimeout(aplicarVista, 120); };
   window.addEventListener('resize', reajustar);
   window.addEventListener('orientationchange', reajustar);
+  medirMenu();
+}
+
+// Celular: mide el menú de abajo para que nada quede tapado por él,
+// y lo esconde mientras se escribe (el teclado ya ocupa media pantalla).
+function medirMenu() {
+  const menu = document.querySelector('.menu');
+  if (!menu) return;
+  const raiz = document.documentElement;
+  const medir = () => {
+    if (raiz.dataset.vista !== 'celular') return;
+    const r = menu.getBoundingClientRect();
+    if (r.height) raiz.style.setProperty('--espacio-menu', Math.ceil(innerHeight - r.top) + 'px');
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(medir).observe(menu);
+  window.addEventListener('resize', medir);
+  medir();
+  const esCampo = el => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'file', 'button', 'submit', 'range', 'color'].includes(el.type)));
+  document.addEventListener('focusin', e => { if (esCampo(e.target)) document.body.classList.add('escribiendo'); });
+  document.addEventListener('focusout', () => setTimeout(() => { if (!esCampo(document.activeElement)) document.body.classList.remove('escribiendo'); }, 50));
 }
 
 // ---------- Actualizaciones ----------

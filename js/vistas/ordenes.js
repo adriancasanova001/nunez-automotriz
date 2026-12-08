@@ -167,7 +167,7 @@ export async function formulario(el, [id], ctx) {
         <div id="n-danos" style="margin-top:1rem"></div>
       </section>`}
 
-      <div class="acciones">
+      <div class="acciones barra-guardar">
         <button class="btn btn-rojo" type="submit">${orden ? 'Guardar cambios' : 'Abrir orden'}</button>
         <a class="btn" href="${orden ? '#/orden/' + orden.id : '#/ordenes'}">Cancelar</a>
       </div>
