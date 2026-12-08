@@ -566,3 +566,8 @@ body.publica main { margin: 0 auto; max-width: 760px; padding-bottom: 2rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Enviar al cliente: PDF y mensaje son dos botones independientes */
+.envio-pasos .btn { flex: 1 1 auto; }
+.btn.deshabilitado { opacity: .55; pointer-events: auto; }
+@media (max-width: 560px) { .envio-pasos .btn { flex-basis: 100%; } }

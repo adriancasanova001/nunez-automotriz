@@ -1,7 +1,7 @@
 // Permite abrir la app sin internet, instalarla y actualizarla.
 // IMPORTANTE: al publicar una versión nueva, cambiar VERSION. Así los equipos instalados
 // detectan la actualización y le muestran a Joel el aviso "Hay una actualización".
-const VERSION = '2026.12.08-9';
+const VERSION = '2026.12.08-10';
 const CACHE = 'nunez-taller-' + VERSION;
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/estilos.css',

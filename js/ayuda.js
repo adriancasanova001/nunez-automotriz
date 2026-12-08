@@ -87,13 +87,13 @@ export const TEMAS_AYUDA = [
     pasos: [
       '<b>Enviar al cliente</b> (botón verde): elige el documento y la app arma el mensaje con tu saludo ("Hola Francisco, te saluda Joel de JN Núñez Taller, soy tu asesor de servicio…") y el estado del auto. Puedes cambiar el texto.',
       'Documentos: <b>Orden de ingreso</b> (al recibir el auto: patente, km, combustible, estado, fotos y firma), <b>Presupuesto</b> (cuando ya lo armaste) y <b>Orden de trabajo</b> (al terminar, con la cuenta). También puedes mandar <b>solo el mensaje</b>.',
-      'Son <b>2 toques</b>: <b>1️⃣ Enviar PDF</b> abre el menú Compartir (elige WhatsApp y el chat del cliente) y, al volver a la app, <b>2️⃣ Enviar mensaje con el enlace</b> abre directo el chat del cliente con el saludo y el enlace. Solo falta tocar enviar en WhatsApp.',
-      'El <b>enlace de seguimiento en vivo</b> viene marcado: con él el cliente ve en qué etapa va su auto y puede aprobar el presupuesto con un botón. Necesita internet; si no lo quieres, desmárcalo.',
+      'Son <b>2 botones independientes</b>: <b>📄 Enviar PDF</b> abre el menú Compartir (elige WhatsApp y el chat del cliente) y <b>💬 Enviar mensaje con el enlace</b> abre directo el chat del cliente con el saludo y el enlace de seguimiento. Puedes usarlos en cualquier orden; solo falta tocar enviar en WhatsApp.',
+      'El <b>enlace de seguimiento en vivo</b> viene marcado: con él el cliente ve en qué etapa va su auto y puede aprobar el presupuesto con un botón. Necesita internet. Arriba del mensaje dice si el enlace quedó listo; si sale ⚠️, toca Reintentar.',
       'Cuando el cliente aprueba o rechaza desde el enlace, te aparece en la <b>Torre (Atención)</b> y en la orden.',
       '<b>Compartir PDF</b> (botón celeste): manda el documento a quien quieras (otro mecánico, un proveedor, por correo) o descárgalo. Ahí también están las fotos sueltas.',
       '<b>Al pasar la orden a Terminado</b> (después de la prueba de ruta) se abre solo el aviso "tu vehículo está listo, puedes venir a buscarlo" con la orden de trabajo y la cuenta: revísalo y envíalo.',
     ],
-    consejos: ['Si el cliente aprueba por teléfono, cambia tú la etapa a "Autorizado, en trabajos" y anota "autorizó por teléfono".', 'Si el iPhone muestra "Tocar para enviar el PDF", toca de nuevo: es una protección del iPhone.'],
+    consejos: ['Si el cliente aprueba por teléfono, cambia tú la etapa a "Autorizado, en trabajos" y anota "autorizó por teléfono".', 'Si el iPhone muestra "Toca de nuevo para enviar el PDF", toca de nuevo: es una protección del iPhone.'],
   },
   {
     id: 'recepcion',
