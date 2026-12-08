@@ -131,9 +131,9 @@ export async function informes(el, _p, ctx) {
     cont.innerHTML = `
       <div class="kpis">
         <div class="kpi"><div class="num">${filas.length}</div><div class="eti">Autos terminados</div></div>
-        <div class="kpi" style="border-left-color:var(--celeste)"><div class="num">${duracion(promedio)}</div><div class="eti">Tiempo promedio por auto</div></div>
-        <div class="kpi" style="border-left-color:var(--gris-900)"><div class="num">${pesos(facturacion)}</div><div class="eti">Facturado (con IVA)</div></div>
-        <div class="kpi" style="border-left-color:var(--verde)"><div class="num">${pesos(utilidad)}</div><div class="eti">Utilidad del taller</div></div>
+        <div class="kpi k-celeste"><div class="num">${duracion(promedio)}</div><div class="eti">Tiempo promedio por auto</div></div>
+        <div class="kpi"><div class="num">${pesos(facturacion)}</div><div class="eti">Facturado (con IVA)</div></div>
+        <div class="kpi k-verde"><div class="num">${pesos(utilidad)}</div><div class="eti">Utilidad del taller</div></div>
       </div>
       ${seccionCobros}
 

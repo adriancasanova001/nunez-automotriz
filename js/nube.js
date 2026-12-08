@@ -1,6 +1,7 @@
 // Sincronización con Supabase: inicio de sesión, subir la cola de cambios,
 // bajar lo que cambió en otros equipos y avisos en vivo.
 import { db, alCambiar, TABLAS } from './db.js';
+import { clave } from './espacio.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config-nube.js';
 
 const BUCKET = 'fotos';
@@ -25,9 +26,9 @@ export function escuchar(fn) { oyentes.add(fn); return () => oyentes.delete(fn);
 async function cliente() {
   if (!configurada()) return null;
   if (sb) return sb;
-  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  const { createClient } = await import('../lib/supabase.js');
   sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'nunez-taller-sesion' },
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: clave('taller-sesion') },
   });
   return sb;
 }
@@ -41,7 +42,7 @@ export async function sesion() {
     return data.session;
   } catch {
     // Sin internet y sin la librería en caché: se usa la sesión guardada para trabajar sin conexión
-    try { return JSON.parse(localStorage.getItem('nunez-taller-sesion')); } catch { return null; }
+    try { return JSON.parse(localStorage.getItem(clave('taller-sesion'))); } catch { return null; }
   }
 }
 

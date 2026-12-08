@@ -2,6 +2,10 @@
 // No usa sesión: solo puede leer lo que entrega la función ver_seguimiento para ese enlace.
 import { SUPABASE_URL, SUPABASE_KEY } from './config-nube.js';
 import { ETAPAS, esc, pesos, fecha, enlaceWsp } from './util.js';
+import { aplicarMarca, marcaTaller, PRODUCTO } from './marca.js';
+
+// Mientras carga: la marca de la instalación (el cliente no tiene nada guardado en su teléfono)
+aplicarMarca(null, { guardar: false });
 
 const cont = document.getElementById('seg');
 const token = new URLSearchParams(location.search).get('t') || '';
@@ -17,7 +21,7 @@ const PASOS = [
 let sb;
 async function cliente() {
   if (!sb) {
-    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    const { createClient } = await import('../lib/supabase.js');
     sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
   }
   return sb;
@@ -33,6 +37,8 @@ function totales(o) {
 }
 
 function pintar(o) {
+  // La marca del taller que atiende esta orden (nombre, logo y color)
+  const m = aplicarMarca(o.taller || null, { guardar: false });
   const paso = Math.max(0, PASOS.findIndex(p => p.etapas.includes(o.etapa)));
   const etapaInterna = ETAPAS.find(e => e.id === o.etapa);
   const t = totales(o);
@@ -45,7 +51,7 @@ function pintar(o) {
   cont.innerHTML = `
     <div class="cab-vista">
       <div>
-        <p style="margin:0">Hola ${esc(o.cliente || '')} 👋</p>
+        <p style="margin:0">Hola ${esc(o.cliente || '')}</p>
         <h1>${esc([v.marca, v.modelo].filter(Boolean).join(' ') || 'Su vehículo')} · ${esc(v.patente || '')}</h1>
         <p>Orden N° ${esc(o.numero)} · Ingresó el ${fecha(o.creada)}${o.fechaCompromiso ? ` · Entrega estimada: <b>${fecha(o.fechaCompromiso + 'T12:00')}</b>` : ''}</p>
       </div>
@@ -93,9 +99,10 @@ function pintar(o) {
     </section>` : ''}
 
     <section class="tarjeta" style="text-align:center">
-      <p style="margin:0 0 .6rem"><b>${esc(o.taller?.nombre || 'JN Núñez Taller')}</b><br><span class="muted">${esc(o.taller?.lema || '')}${o.taller?.direccion ? '<br>' + esc(o.taller.direccion) : ''}</span></p>
+      <p style="margin:0 0 .6rem"><b>${esc(m.nombre)}</b><br><span class="muted">${esc(o.taller?.lema || '')}${o.taller?.direccion ? '<br>' + esc(o.taller.direccion) : ''}</span></p>
       ${o.taller?.telefono ? `<a class="btn btn-verde" href="${enlaceWsp(o.taller.telefono, `Hola, consulto por mi vehículo ${v.patente} (orden N° ${o.numero}).`)}" target="_blank" rel="noopener">Escribir al taller por WhatsApp</a>` : ''}
-    </section>`;
+    </section>
+    <p class="pie-producto">${PRODUCTO.nombre} · ${PRODUCTO.firma}</p>`;
 
   cont.querySelector('#responder')?.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-resp]');

@@ -1,8 +1,9 @@
 // Capa de datos. Todo se guarda primero en el dispositivo (IndexedDB), así la app
 // funciona sin internet. Cada cambio queda en una "cola" que nube.js sube a Supabase
 // cuando hay conexión, y lo que llega de Supabase se guarda aquí sin volver a la cola.
+import { marcaTaller } from './marca.js';
+import { NOMBRE_BD } from './espacio.js';
 
-const NOMBRE_BD = 'nunez-automotriz';
 const VERSION_BD = 3;
 export const TABLAS = ['ordenes', 'fotos', 'citas', 'servicios', 'tecnicos', 'vehiculos', 'config', 'repuestos'];
 const INTERNAS = ['cola', 'meta'];
@@ -144,8 +145,8 @@ export async function sembrar() {
   if (config) return;
   await db.guardar('config', {
     id: 'taller',
-    nombre: 'JN Núñez Taller',
-    lema: 'Servicio técnico y venta de repuestos',
+    nombre: marcaTaller(null).nombre,
+    lema: '',
     rut: '',
     direccion: '',
     telefono: '',
@@ -164,5 +165,4 @@ export async function sembrar() {
   for (const [nombre, horas, valor] of servicios) {
     await db.guardar('servicios', { nombre, horas, valor, activo: true });
   }
-  await db.guardar('tecnicos', { nombre: 'Joel Núñez', telefono: '', activo: true });
 }

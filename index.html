@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>JN Núñez Taller · Gestión de taller</title>
-  <meta name="description" content="Gestión de órdenes de trabajo, agenda e informes del taller JN Núñez Taller.">
+  <title>Taller al Día · Gestión de taller</title>
+  <meta name="description" content="Taller al Día: órdenes de trabajo, presupuestos, agenda e informes para talleres mecánicos.">
   <meta name="theme-color" content="#07070a">
   <meta name="color-scheme" content="light dark">
   <link rel="manifest" href="manifest.webmanifest">
@@ -15,26 +15,34 @@
     // Elegir pantalla (celular/tablet/PC), tema y colores antes de dibujar, para que no "salte" el diseño
     (function () {
       var h = document.documentElement, ls = localStorage, w = window.innerWidth;
-      var p = ls.getItem('nunez-vista') || 'auto';
+      // Mismo prefijo que js/espacio.js (cada taller guarda lo suyo aparte)
+      var ns = /github\.io$/.test(location.hostname) ? 'nunez-' : 'tad-' + (function (p) { return p.length > 2 && p[1] ? p[1] : 'local'; })(location.pathname.split('/')) + '-';
+      var p = ls.getItem(ns + 'vista') || 'auto';
       h.dataset.vista = p !== 'auto' ? p : (w < 700 ? 'celular' : w < 1100 ? 'tablet' : 'pc');
-      var t = ls.getItem('nunez-tema') || 'auto';
+      var t = ls.getItem(ns + 'tema') || 'auto';
       h.dataset.tema = t !== 'auto' ? t : (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
-      var a = ls.getItem('nunez-acento'); if (a) h.dataset.acento = a;
-      h.dataset.fondo = ls.getItem('nunez-fondo') || 'suave';
+      // Color del taller guardado (js/marca.js), para que no parpadee al abrir
+      try {
+        var m = JSON.parse(ls.getItem(ns + 'marca') || 'null');
+        if (m && /^#[0-9a-f]{6}$/i.test(m.color)) {
+          var n = parseInt(m.color.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+          h.style.setProperty('--acento', m.color);
+          h.style.setProperty('--acento-rgb', r + ' ' + g + ' ' + b);
+          h.style.setProperty('--sobre-acento', (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.62 ? '#111827' : '#ffffff');
+        }
+      } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/estilos.css?v=20">
+  <link rel="preload" href="fuentes/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/estilos.css?v=21">
 </head>
 <body>
   <header class="barra">
-    <a href="#/torre" class="marca">
-      <img src="img/icono-192.png" srcset="img/icono-192.png 1x, img/icono-512.png 3x" alt="" width="38" height="38">
-      <span><b>JN NÚÑEZ</b> <em>TALLER</em></span>
-    </a>
+    <a href="#/torre" class="marca" data-marca aria-label="Inicio"></a>
     <div class="barra-der">
       <span id="estado-nube" class="estado-nube" hidden><i></i><span></span></span>
       <button type="button" id="b-ayuda" class="btn-ayuda" aria-label="Ayuda: cómo se usa esta pantalla" title="Ayuda">?</button>
-      <a href="#/orden/nueva" class="btn btn-rojo btn-nueva">+ Orden</a>
+      <a href="#/orden/nueva" class="btn btn-rojo btn-nueva"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Orden</a>
     </div>
   </header>
 
@@ -42,9 +50,10 @@
     <a href="#/torre" data-ruta="torre"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg><span>Torre</span></a>
     <a href="#/ordenes" data-ruta="ordenes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span>Órdenes</span></a>
     <a href="#/agenda" data-ruta="agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><circle cx="12" cy="15" r="1.5"/></svg><span>Agenda</span></a>
-    <a href="#/repuestos" data-ruta="repuestos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg><span>Repuestos</span></a>
-    <a href="#/informes" data-ruta="informes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Informes</span></a>
-    <a href="#/ajustes" data-ruta="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ajustes</span></a>
+    <a href="#/repuestos" data-ruta="repuestos" class="menu-extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg><span>Repuestos</span></a>
+    <a href="#/informes" data-ruta="informes" class="menu-extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Informes</span></a>
+    <a href="#/ajustes" data-ruta="ajustes" class="menu-extra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ajustes</span></a>
+    <button type="button" class="menu-mas" id="b-mas" aria-label="Más opciones"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Más</span></button>
   </nav>
 
   <main id="vista" tabindex="-1"></main>

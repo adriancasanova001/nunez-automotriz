@@ -1,6 +1,7 @@
 // Tamaño de pantalla (celular, tablet o computador) y aviso de actualización de la app.
 
-const CLAVE_VISTA = 'nunez-vista';
+import { clave } from './espacio.js';
+const CLAVE_VISTA = clave('vista');
 export const VISTAS = [
   { id: 'auto', nombre: 'Automática', detalle: 'Se ajusta sola al tamaño de la pantalla' },
   { id: 'celular', nombre: 'Celular', detalle: 'Menú abajo, todo en una columna' },
@@ -42,20 +43,7 @@ export const TEMAS = [
   { id: 'claro', nombre: 'Claro', detalle: 'Fondo blanco, ideal con mucha luz' },
   { id: 'oscuro', nombre: 'Oscuro', detalle: 'Fondo negro, descansa la vista' },
 ];
-export const ACENTOS = [
-  { id: 'rojo', nombre: 'Rojo taller', color: '#e10600' },
-  { id: 'celeste', nombre: 'Celeste', color: '#0288d1' },
-  { id: 'grafito', nombre: 'Grafito', color: '#52525b' },
-  { id: 'verde', nombre: 'Verde', color: '#16a34a' },
-  { id: 'naranjo', nombre: 'Naranjo', color: '#ea580c' },
-  { id: 'morado', nombre: 'Morado', color: '#7c3aed' },
-];
-export const FONDOS = [
-  { id: 'suave', nombre: 'Degradado suave', detalle: 'Un toque de color, tenue' },
-  { id: 'liso', nombre: 'Liso', detalle: 'Sin degradado' },
-  { id: 'intenso', nombre: 'Degradado intenso', detalle: 'Más color en el fondo' },
-];
-const PREF = { tema: ['nunez-tema', 'auto'], acento: ['nunez-acento', 'rojo'], fondo: ['nunez-fondo', 'suave'] };
+const PREF = { tema: [clave('tema'), 'auto'] };
 
 export function preferencia(tipo) {
   const [clave, def] = PREF[tipo];
@@ -78,12 +66,9 @@ export function temaActual() {
 export function aplicarTema() {
   const html = document.documentElement;
   html.dataset.tema = temaActual();
-  const acento = preferencia('acento');
-  if (acento === 'rojo') delete html.dataset.acento; else html.dataset.acento = acento;
-  html.dataset.fondo = preferencia('fondo');
   // Color de la barra del navegador / del iPhone
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = html.dataset.tema === 'claro' ? '#f3f4f7' : '#0a0a0d';
+  if (meta) meta.content = html.dataset.tema === 'claro' ? '#f5f6f8' : '#0c0d10';
 }
 
 export function iniciarVista() {

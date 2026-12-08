@@ -1,5 +1,6 @@
 // Agenda de ingresos: citas por día; una cita se convierte en orden de trabajo con un toque.
 import { db } from '../db.js';
+import { ico } from '../iconos.js';
 import { esc, hoyISO, aviso, modal, confirmar, datosFormulario, patente, enlaceWsp, fecha } from '../util.js';
 
 // Mantenciones que vencen dentro de 7 días (o ya vencieron) y aún no se avisan.
@@ -25,7 +26,7 @@ export async function agenda(el, _p, ctx) {
       <button class="btn btn-rojo" id="b-nueva">+ Agendar ingreso</button>
     </div>
     ${mants.length ? `<section class="tarjeta">
-      <h2>🔔 Mantenciones por avisar</h2>
+      <h2>${ico('campana')} Mantenciones por avisar</h2>
       <ul class="lista">${mants.map(o => {
         const pm = o.proximaMantencion;
         const vencida = pm.fecha < hoy;
@@ -111,7 +112,7 @@ export async function agenda(el, _p, ctx) {
     const o = ordenes.find(x => x.id === (av || ok).dataset.avisar || x.id === (av || ok).dataset.avisado);
     if (av) {
       const pm = o.proximaMantencion;
-      const txt = `Hola ${o.cliente?.nombre?.split(' ')[0] || ''}, le saluda ${ctx.config?.nombre || 'JN Núñez Taller'}. ` +
+      const txt = `Hola ${o.cliente?.nombre?.split(' ')[0] || ''}, le saluda ${ctx.config?.nombre || 'el taller'}. ` +
         `Le recordamos que a su vehículo ${o.vehiculo?.patente} le toca ${pm.nota || 'su mantención'}` +
         `${pm.fecha ? ' el ' + new Date(pm.fecha + 'T12:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long' }) : ''}` +
         `${pm.km ? ' o a los ' + Number(pm.km).toLocaleString('es-CL') + ' km' : ''}. ¿Le agendamos una hora?`;
@@ -143,7 +144,7 @@ export async function agenda(el, _p, ctx) {
     if (b.dataset.recordar) {
       const c = buscar(b.dataset.recordar);
       const dia = new Date(c.fecha + 'T12:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
-      const txt = `Hola ${c.cliente?.split(' ')[0] || ''}, le recordamos su hora en ${ctx.config?.nombre || 'JN Núñez Taller'} el ${dia}${c.hora ? ' a las ' + c.hora : ''}${c.patente ? ' para el vehículo ' + c.patente : ''}. ¡Lo esperamos!`;
+      const txt = `Hola ${c.cliente?.split(' ')[0] || ''}, le recordamos su hora en ${ctx.config?.nombre || 'el taller'} el ${dia}${c.hora ? ' a las ' + c.hora : ''}${c.patente ? ' para el vehículo ' + c.patente : ''}. ¡Lo esperamos!`;
       window.open(enlaceWsp(c.telefono, txt), '_blank', 'noopener');
     }
   });

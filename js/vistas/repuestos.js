@@ -16,9 +16,9 @@ export async function repuestos(el, _p, ctx) {
     </div>
     <div class="kpis">
       <div class="kpi"><div class="num">${lista.length}</div><div class="eti">Repuestos distintos</div></div>
-      <div class="kpi" style="border-left-color:${bajos.length ? 'var(--ambar)' : 'var(--verde)'}"><div class="num">${bajos.length}</div><div class="eti">Con stock bajo</div></div>
-      <div class="kpi" style="border-left-color:var(--celeste)"><div class="num">${pesos(valorBodega)}</div><div class="eti">Valor en bodega (costo)</div></div>
-      <div class="kpi" style="border-left-color:var(--gris-900)"><div class="num">${lista.reduce((s, r) => s + Math.max(0, Number(r.stock) || 0), 0)}</div><div class="eti">Unidades en total</div></div>
+      <div class="kpi ${bajos.length ? 'k-ambar' : 'k-verde'}"><div class="num">${bajos.length}</div><div class="eti">Con stock bajo</div></div>
+      <div class="kpi k-celeste"><div class="num">${pesos(valorBodega)}</div><div class="eti">Valor en bodega (costo)</div></div>
+      <div class="kpi"><div class="num">${lista.reduce((s, r) => s + Math.max(0, Number(r.stock) || 0), 0)}</div><div class="eti">Unidades en total</div></div>
     </div>
     <div class="filtros">
       <input type="search" id="f-txt" placeholder="Buscar por nombre o código" aria-label="Buscar repuesto">

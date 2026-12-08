@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Guía de uso · App JN Núñez Taller</title>
-  <meta name="description" content="Cómo usar la app de gestión del taller JN Núñez Taller: órdenes, presupuestos, agenda, repuestos e informes.">
+  <title>Guía de uso · Taller al Día</title>
+  <meta name="description" content="Cómo usar Taller al Día, la app de gestión para talleres: órdenes, presupuestos, agenda, repuestos e informes.">
   <meta name="theme-color" content="#0a0a0d">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="img/icono-96.png">
@@ -12,17 +12,26 @@
     // Misma apariencia que eligió el usuario en la app (o la del teléfono)
     (function () {
       var h = document.documentElement, ls = localStorage;
-      var t = ls.getItem('nunez-tema') || 'auto';
+      var ns = /github\.io$/.test(location.hostname) ? 'nunez-' : 'tad-' + (function (p) { return p.length > 2 && p[1] ? p[1] : 'local'; })(location.pathname.split('/')) + '-';
+      var t = ls.getItem(ns + 'tema') || 'auto';
       h.dataset.tema = t !== 'auto' ? t : (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
-      var a = ls.getItem('nunez-acento'); if (a) h.dataset.acento = a;
-      h.dataset.fondo = ls.getItem('nunez-fondo') || 'suave';
+      // Color del taller guardado (js/marca.js), para que no parpadee al abrir
+      try {
+        var m = JSON.parse(ls.getItem(ns + 'marca') || 'null');
+        if (m && /^#[0-9a-f]{6}$/i.test(m.color)) {
+          var n = parseInt(m.color.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+          h.style.setProperty('--acento', m.color);
+          h.style.setProperty('--acento-rgb', r + ' ' + g + ' ' + b);
+          h.style.setProperty('--sobre-acento', (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.62 ? '#111827' : '#ffffff');
+        }
+      } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/estilos.css?v=20">
+  <link rel="stylesheet" href="css/estilos.css?v=21">
 </head>
 <body class="publica guia">
   <header class="barra">
-    <a class="marca" href="./"><img src="img/icono-192.png" alt="" width="38" height="38"><span><b>JN NÚÑEZ</b> <em>TALLER</em></span></a>
+    <a class="marca" href="./" data-marca></a>
     <a class="btn btn-rojo btn-chico" href="./">Abrir la app</a>
   </header>
   <main>
@@ -34,10 +43,12 @@
     </div>
     <nav class="tarjeta indice" aria-label="Índice de la guía"><h2>Índice</h2><ol id="indice"></ol></nav>
     <div id="temas"></div>
-    <p class="muted" style="text-align:center;margin:2rem 0 1rem">¿Dudas o algo no funciona? Escríbele a Adrián.</p>
+    <p class="pie-producto">Taller al Día · Hecho con Ordenaíto</p>
   </main>
   <script type="module">
     import { TEMAS_AYUDA, htmlTema } from './js/ayuda.js?v=7';
+    import { marcaInicial } from './js/marca.js';
+    marcaInicial();
     document.getElementById('indice').innerHTML = TEMAS_AYUDA.map(t => `<li><a href="#${t.id}">${t.titulo}</a></li>`).join('');
     document.getElementById('temas').innerHTML = TEMAS_AYUDA.map((t, i) => `
       <section class="tarjeta tema-guia" id="${t.id}">

@@ -1,5 +1,6 @@
 // Torre de control: todos los vehículos del taller agrupados por etapa.
 import { db } from '../db.js';
+import { ico } from '../iconos.js';
 import { ETAPAS, esc, pesos, fecha, hoyISO, totales, duracion } from '../util.js';
 import { pagado } from './orden-extras.js';
 import { mantencionesPorAvisar } from './agenda.js';
@@ -24,11 +25,11 @@ export async function torre(el, _p, ctx) {
     if (o.fechaCompromiso && o.fechaCompromiso < hoy && o.etapa !== 'terminado') alertas.push('Atrasado');
     if (o.etapa === 'cliente_rep' && o.fechaRegreso) alertas.push('Vuelve ' + fecha(o.fechaRegreso + 'T12:00'));
     const color = ETAPAS.find(e => e.id === o.etapa)?.color;
-    return `<a class="ot-mini" href="#/orden/${o.id}" style="border-left-color:${color}">
+    return `<a class="ot-mini" href="#/orden/${o.id}" style="--etapa:${color}">
       <div style="display:flex;justify-content:space-between"><span class="pat">${esc(o.vehiculo?.patente)}</span><span class="muted">N° ${o.numero}</span></div>
       <div class="lin">${esc([o.vehiculo?.marca, o.vehiculo?.modelo].filter(Boolean).join(' ') || '—')}</div>
-      <div class="lin">${esc(o.cliente?.nombre || '')}${nombreTec(o.tecnicoId) ? ' · 🔧 ' + esc(nombreTec(o.tecnicoId)) : ''}</div>
-      <div class="lin">⏱ ${duracion(tiempo)} en taller</div>
+      <div class="lin">${esc(o.cliente?.nombre || '')}${nombreTec(o.tecnicoId) ? ' · ' + ico('llave') + ' ' + esc(nombreTec(o.tecnicoId)) : ''}</div>
+      <div class="lin">${ico('cronometro')} ${duracion(tiempo)} en taller</div>
       ${alertas.map(a => `<div class="alerta">${esc(a)}</div>`).join('')}
     </a>`;
   };
@@ -36,14 +37,13 @@ export async function torre(el, _p, ctx) {
   el.innerHTML = `
     <div class="cab-vista">
       <div><h1>Torre de control</h1><p>${new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
-      <a class="btn btn-rojo" href="#/orden/nueva">+ Nueva orden</a>
     </div>
 
     <div class="kpis">
-      <div class="kpi"><div class="num">${activas.length}</div><div class="eti">Vehículos en taller</div></div>
-      <div class="kpi" style="border-left-color:var(--celeste)"><div class="num">${citasHoy.length}</div><div class="eti">Ingresos agendados hoy</div></div>
-      <div class="kpi" style="border-left-color:#d97706"><div class="num">${activas.filter(o => o.etapa === 'espera_aut').length}</div><div class="eti">Esperan autorización</div></div>
-      <div class="kpi" style="border-left-color:var(--verde)"><div class="num">${pesos(porCobrar)}</div><div class="eti">Por cobrar (saldos)</div></div>
+      <div class="kpi"><i class="kpi-ico">${ico('auto')}</i><div class="num">${activas.length}</div><div class="eti">Vehículos en taller</div></div>
+      <div class="kpi k-celeste"><i class="kpi-ico">${ico('calendario')}</i><div class="num">${citasHoy.length}</div><div class="eti">Ingresos agendados hoy</div></div>
+      <div class="kpi k-ambar"><i class="kpi-ico">${ico('espera')}</i><div class="num">${activas.filter(o => o.etapa === 'espera_aut').length}</div><div class="eti">Esperan autorización</div></div>
+      <div class="kpi k-verde"><i class="kpi-ico">${ico('checkCirculo')}</i><div class="num">${pesos(porCobrar)}</div><div class="eti">Por cobrar (saldos)</div></div>
     </div>
 
     ${citasHoy.length || atrasadas.length || vuelven.length || respuestas.length || stockBajo.length || mantenciones.length ? `
@@ -52,11 +52,11 @@ export async function torre(el, _p, ctx) {
         ${citasHoy.map(c => `<li><span><b>${esc(c.hora || '—')}</b> · ${esc(c.patente || '')} ${esc(c.cliente || '')}</span><a class="btn btn-chico" href="#/agenda">Ver</a></li>`).join('')}
       </ul></section>` : ''}
       ${atrasadas.length || vuelven.length || respuestas.length || stockBajo.length || mantenciones.length ? `<section class="tarjeta"><h2>Atención</h2><ul class="lista">
-        ${respuestas.map(o => `<li><span>${o.aprobacion.estado === 'aprobado' ? '✅' : '❌'} <b>${esc(o.vehiculo?.patente)}</b>: el cliente ${o.aprobacion.estado === 'aprobado' ? 'aprobó' : 'rechazó'} el presupuesto</span><a class="btn btn-chico" href="#/orden/${o.id}">Abrir</a></li>`).join('')}
-        ${mantenciones.length ? `<li><span>🔔 <b>${mantenciones.length}</b> cliente(s) para recordarles su mantención</span><a class="btn btn-chico" href="#/agenda">Ver</a></li>` : ''}
-        ${stockBajo.length ? `<li><span>📦 Stock bajo: ${esc(stockBajo.slice(0, 3).map(r => `${r.nombre} (${Number(r.stock) || 0})`).join(', '))}${stockBajo.length > 3 ? ` y ${stockBajo.length - 3} más` : ''}</span><a class="btn btn-chico" href="#/repuestos">Ver</a></li>` : ''}
-        ${atrasadas.map(o => `<li><span>🔴 <b>${esc(o.vehiculo?.patente)}</b> pasó su fecha de entrega (${fecha(o.fechaCompromiso + 'T12:00')})</span><a class="btn btn-chico" href="#/orden/${o.id}">Abrir</a></li>`).join('')}
-        ${vuelven.map(o => `<li><span>🚗 <b>${esc(o.vehiculo?.patente)}</b> debe volver al taller (${fecha(o.fechaRegreso + 'T12:00')})</span><a class="btn btn-chico" href="#/orden/${o.id}">Abrir</a></li>`).join('')}
+        ${respuestas.map(o => `<li><span>${o.aprobacion.estado === 'aprobado' ? ico('checkCirculo', 'txt-ok') : ico('xCirculo', 'txt-mal')} <b>${esc(o.vehiculo?.patente)}</b>: el cliente ${o.aprobacion.estado === 'aprobado' ? 'aprobó' : 'rechazó'} el presupuesto</span><a class="btn btn-chico" href="#/orden/${o.id}">Abrir</a></li>`).join('')}
+        ${mantenciones.length ? `<li><span>${ico('campana')} <b>${mantenciones.length}</b> cliente(s) para recordarles su mantención</span><a class="btn btn-chico" href="#/agenda">Ver</a></li>` : ''}
+        ${stockBajo.length ? `<li><span>${ico('caja')} Stock bajo: ${esc(stockBajo.slice(0, 3).map(r => `${r.nombre} (${Number(r.stock) || 0})`).join(', '))}${stockBajo.length > 3 ? ` y ${stockBajo.length - 3} más` : ''}</span><a class="btn btn-chico" href="#/repuestos">Ver</a></li>` : ''}
+        ${atrasadas.map(o => `<li><span>${ico('alerta')} <b>${esc(o.vehiculo?.patente)}</b> pasó su fecha de entrega (${fecha(o.fechaCompromiso + 'T12:00')})</span><a class="btn btn-chico" href="#/orden/${o.id}">Abrir</a></li>`).join('')}
+        ${vuelven.map(o => `<li><span>${ico('auto')} <b>${esc(o.vehiculo?.patente)}</b> debe volver al taller (${fecha(o.fechaRegreso + 'T12:00')})</span><a class="btn btn-chico" href="#/orden/${o.id}">Abrir</a></li>`).join('')}
       </ul></section>` : ''}
     </div>` : ''}
 

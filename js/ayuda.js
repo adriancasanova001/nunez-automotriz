@@ -85,7 +85,7 @@ export const TEMAS_AYUDA = [
     ruta: 'orden',
     resumen: 'Mándale al cliente el documento que corresponde a cada momento, con tu saludo de asesor.',
     pasos: [
-      '<b>Enviar al cliente</b> (botón verde): elige el documento y la app arma el mensaje con tu saludo ("Hola Francisco, te saluda Joel de JN Núñez Taller, soy tu asesor de servicio…") y el estado del auto. Puedes cambiar el texto.',
+      '<b>Enviar al cliente</b> (botón verde): elige el documento y la app arma el mensaje con tu saludo ("Hola Francisco, te saluda Carlos de Taller Los Robles, soy tu asesor de servicio…") y el estado del auto. Puedes cambiar el texto.',
       'Documentos: <b>Orden de ingreso</b> (al recibir el auto: patente, km, combustible, estado, fotos y firma), <b>Presupuesto</b> (cuando ya lo armaste) y <b>Orden de trabajo</b> (al terminar, con la cuenta). También puedes mandar <b>solo el mensaje</b>.',
       'Son <b>2 botones independientes</b>: <b>📄 Enviar PDF</b> abre el menú Compartir (elige WhatsApp y el chat del cliente) y <b>💬 Enviar mensaje con el enlace</b> abre directo el chat del cliente con el saludo y el enlace de seguimiento. Puedes usarlos en cualquier orden; solo falta tocar enviar en WhatsApp.',
       'El <b>enlace de seguimiento en vivo</b> viene marcado: con él el cliente ve en qué etapa va su auto y puede aprobar el presupuesto con un botón. Necesita internet. Arriba del mensaje dice si el enlace quedó listo; si sale ⚠️, toca Reintentar.',
@@ -200,7 +200,8 @@ export const TEMAS_AYUDA = [
     resumen: 'Datos del taller, apariencia, pantalla, servicios, técnicos y respaldo.',
     pasos: [
       '<b>Datos del taller:</b> nombre, RUT, dirección, teléfono, valor hora e IVA.',
-      '<b>Apariencia:</b> modo claro, oscuro o automático; color principal; fondo con o sin degradado. Se guarda en cada equipo.',
+      '<b>Marca del taller:</b> sube tu logo y elige tu color. Es lo que ve tu cliente en el PDF y en el seguimiento, y se aplica en todos los equipos del taller.',
+      '<b>Apariencia:</b> modo claro, oscuro o automático. Se guarda en cada equipo.',
       '<b>Pantalla:</b> la app se ajusta sola a celular, tablet o computador; aquí puedes forzar una.',
       '<b>Servicios:</b> el catálogo con horas y valor. Desmarca "Activo" para ocultar uno sin borrarlo.',
       '<b>Personal:</b> agrega a quienes trabajan en el taller y marca si son <b>asesor de servicio</b>, <b>técnico</b> o ambos.',

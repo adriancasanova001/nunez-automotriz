@@ -1,3 +1,4 @@
+import { ico } from './iconos.js';
 // Utilidades comunes: etapas, formatos, teléfonos, fotos y avisos.
 
 export const ETAPAS = [
@@ -109,7 +110,7 @@ export function modal(titulo, html, { onCerrar } = {}) {
   fondo.className = 'modal-fondo';
   fondo.innerHTML = `
     <div class="modal" role="dialog" aria-modal="true">
-      <div class="modal-cab"><h3>${esc(titulo)}</h3><button class="btn-icono" data-cerrar aria-label="Cerrar">✕</button></div>
+      <div class="modal-cab"><h3>${esc(titulo)}</h3><button class="btn-icono" data-cerrar aria-label="Cerrar">${ico('x')}</button></div>
       <div class="modal-cuerpo">${html}</div>
     </div>`;
   const cerrar = () => { fondo.remove(); onCerrar && onCerrar(); };

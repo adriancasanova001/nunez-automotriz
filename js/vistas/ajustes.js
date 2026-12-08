@@ -1,7 +1,9 @@
 // Ajustes: datos del taller, servicios, técnicos y respaldo.
 import { db } from '../db.js';
+import { ico } from '../iconos.js';
 import { esc, pesos, aviso, modal, confirmar, datosFormulario, esAsesor, esTecnico } from '../util.js';
-import { VISTAS, preferenciaVista, vistaActual, cambiarVista, versionInstalada, buscarActualizacion, TEMAS, ACENTOS, FONDOS, preferencia, cambiarPreferencia } from '../vista.js';
+import { VISTAS, preferenciaVista, vistaActual, cambiarVista, versionInstalada, buscarActualizacion, TEMAS, preferencia, cambiarPreferencia } from '../vista.js';
+import { marcaTaller, aplicarMarca, prepararLogo, COLORES_SUGERIDOS } from '../marca.js';
 
 export async function ajustes(el, _p, ctx) {
   const config = await ctx.recargarConfig();
@@ -11,6 +13,24 @@ export async function ajustes(el, _p, ctx) {
   el.innerHTML = `
     <div class="cab-vista"><div><h1>Ajustes</h1><p>Datos del taller, servicios, técnicos y respaldo</p></div></div>
     <div class="grilla grilla-2">
+      <div>
+      <section class="tarjeta" id="marca-taller">
+        <h2>Marca del taller</h2>
+        <p class="muted">Tu logo y tu color. Es lo que ve tu cliente en el PDF, en la página de seguimiento y en toda la app. Se guarda para todos los equipos del taller.</p>
+        <div class="fila-logo">
+          <div class="logo-previa" id="logo-previa"></div>
+          <div class="acciones">
+            <label class="btn btn-chico">${ico('imagen')} Subir logo<input type="file" accept="image/*" class="oculto" id="logo-archivo"></label>
+            <button class="btn btn-chico" type="button" id="logo-quitar">Quitar</button>
+          </div>
+        </div>
+        <h3>Color</h3>
+        <div class="colores" id="colores-taller" role="radiogroup" aria-label="Color del taller">
+          ${COLORES_SUGERIDOS.map(c => `<label><input type="radio" name="color-taller" value="${c.color}"><i style="background:${c.color}"></i><span>${c.nombre}</span></label>`).join('')}
+          <label><input type="color" id="color-libre" aria-label="Otro color"><span>Otro</span></label>
+        </div>
+      </section>
+
       <section class="tarjeta">
         <h2>Datos del taller</h2>
         <p class="muted">Salen en el PDF y en los mensajes al cliente.</p>
@@ -31,6 +51,7 @@ export async function ajustes(el, _p, ctx) {
           <button class="btn btn-rojo" type="submit">Guardar datos</button>
         </form>
       </section>
+      </div>
 
       <div>
         <section class="tarjeta">
@@ -55,14 +76,6 @@ export async function ajustes(el, _p, ctx) {
           <h3>Modo</h3>
           <div class="opciones-vista" data-pref="tema" role="radiogroup" aria-label="Modo claro u oscuro">
             ${TEMAS.map(t => `<label><input type="radio" name="tema" value="${t.id}" ${preferencia('tema') === t.id ? 'checked' : ''}><span><b>${t.nombre}</b><small>${t.detalle}</small></span></label>`).join('')}
-          </div>
-          <h3 style="margin-top:1rem">Color</h3>
-          <div class="colores" data-pref="acento" role="radiogroup" aria-label="Color principal">
-            ${ACENTOS.map(a => `<label><input type="radio" name="acento" value="${a.id}" ${preferencia('acento') === a.id ? 'checked' : ''}><i style="background:linear-gradient(135deg, ${a.color}, color-mix(in srgb, ${a.color} 60%, #000))"></i><span>${a.nombre}</span></label>`).join('')}
-          </div>
-          <h3 style="margin-top:1rem">Fondo</h3>
-          <div class="opciones-vista" data-pref="fondo" role="radiogroup" aria-label="Fondo">
-            ${FONDOS.map(f => `<label><input type="radio" name="fondo" value="${f.id}" ${preferencia('fondo') === f.id ? 'checked' : ''}><span><b>${f.nombre}</b><small>${f.detalle}</small></span></label>`).join('')}
           </div>
         </section>
 
@@ -93,8 +106,8 @@ export async function ajustes(el, _p, ctx) {
           ${ctx.nube.configurada() ? `
           <ul class="lista proteccion" id="proteccion"><li><span class="muted">Revisando…</span></li></ul>
           <div class="acciones" style="margin-top:.6rem">
-            <button class="btn btn-chico" id="b-papelera">🗑️ Papelera</button>
-            <button class="btn btn-chico" id="b-respaldos">📅 Respaldos diarios</button>
+            <button class="btn btn-chico" id="b-papelera">${ico('basura')} Papelera</button>
+            <button class="btn btn-chico" id="b-respaldos">${ico('calendario')} Respaldos diarios</button>
           </div>` : '<p class="muted">Por ahora los datos se guardan en este dispositivo. Descarga un respaldo cada semana y guárdalo en Drive.</p>'}
           <h3 style="margin-top:1rem">Copia en este equipo</h3>
           <p class="muted" style="margin-top:-.3rem">Descarga un archivo con todo, para guardarlo donde quieras (Drive, correo, pendrive).</p>
@@ -125,6 +138,37 @@ export async function ajustes(el, _p, ctx) {
   const pintarVista = () => { el.querySelector('#vista-actual').textContent = NOMBRES_VISTA[vistaActual()]; };
   pintarVista();
   // --- Apariencia ---
+  // --- Marca del taller: logo y color (se guardan en los datos del taller, para todos los equipos) ---
+  const pintarMarca = () => {
+    const m = marcaTaller(config);
+    el.querySelector('#logo-previa').innerHTML = m.logo ? `<img src="${m.logo}" alt="Logo del taller">` : `<i class="marca-ini">${esc(m.iniciales)}</i>`;
+    el.querySelector('#logo-quitar').hidden = !config.logo;
+    const actual = m.color.toLowerCase();
+    let coincide = false;
+    el.querySelectorAll('[name="color-taller"]').forEach(r => { r.checked = r.value.toLowerCase() === actual; coincide = coincide || r.checked; });
+    el.querySelector('#color-libre').value = actual;
+  };
+  const guardarMarca = async (cambios, mensaje) => {
+    Object.assign(config, cambios);
+    await db.guardar('config', config);
+    await ctx.recargarConfig();
+    pintarMarca();
+    aviso(mensaje);
+  };
+  pintarMarca();
+  el.querySelector('#logo-archivo').addEventListener('change', async ev => {
+    const archivo = ev.target.files[0];
+    ev.target.value = '';
+    if (!archivo) return;
+    try { await guardarMarca({ logo: await prepararLogo(archivo) }, 'Logo guardado'); }
+    catch (err) { aviso(err.message || 'No se pudo usar esa imagen', 'error'); }
+  });
+  el.querySelector('#logo-quitar').addEventListener('click', () => guardarMarca({ logo: '' }, 'Logo quitado'));
+  el.querySelector('#colores-taller').addEventListener('change', ev => {
+    if (ev.target.name === 'color-taller' || ev.target.id === 'color-libre') guardarMarca({ color: ev.target.value }, 'Color del taller guardado');
+  });
+  el.querySelector('#color-libre').addEventListener('input', ev => aplicarMarca({ ...config, color: ev.target.value }, { guardar: false }));
+
   el.querySelectorAll('[data-pref]').forEach(grupo => grupo.addEventListener('change', ev => {
     cambiarPreferencia(grupo.dataset.pref, ev.target.value);
   }));
@@ -250,11 +294,11 @@ export async function ajustes(el, _p, ctx) {
       try { ultimo = (await nube.listaRespaldos())?.[0] || null; } catch { /* sin internet */ }
       const e = nube.estado;
       lista.innerHTML = `
-        <li><span>☁️ Copia en la nube</span><b class="${e.error ? 'txt-mal' : 'txt-ok'}">${e.error ? 'Sin conexión' : e.ultimo ? 'Al día · ' + e.ultimo.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : 'Revisando…'}</b></li>
-        <li><span>⏳ Cambios por subir</span><b class="${pend ? 'txt-mal' : 'txt-ok'}">${pend ? pend + ' (se suben al volver internet)' : 'Ninguno'}</b></li>
-        <li><span>📅 Último respaldo diario</span><b class="${ultimo ? 'txt-ok' : 'txt-mal'}">${ultimo ? new Date(ultimo.fecha + 'T12:00').toLocaleDateString('es-CL') + ' · ' + ultimo.registros + ' datos' : 'Sin datos'}</b></li>
-        <li><span>📱 Datos guardados también en este equipo</span><b class="txt-ok">${persistente ? 'Sí, protegidos' : 'Sí'}</b></li>
-        <li><span>🕘 Versiones anteriores</span><b>Se guardan 6 meses</b></li>`;
+        <li><span>${ico('nube')} Copia en la nube</span><b class="${e.error ? 'txt-mal' : 'txt-ok'}">${e.error ? 'Sin conexión' : e.ultimo ? 'Al día · ' + e.ultimo.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : 'Revisando…'}</b></li>
+        <li><span>${ico('espera')} Cambios por subir</span><b class="${pend ? 'txt-mal' : 'txt-ok'}">${pend ? pend + ' (se suben al volver internet)' : 'Ninguno'}</b></li>
+        <li><span>${ico('calendario')} Último respaldo diario</span><b class="${ultimo ? 'txt-ok' : 'txt-mal'}">${ultimo ? new Date(ultimo.fecha + 'T12:00').toLocaleDateString('es-CL') + ' · ' + ultimo.registros + ' datos' : 'Sin datos'}</b></li>
+        <li><span>${ico('equipo')} Datos guardados también en este equipo</span><b class="txt-ok">${persistente ? 'Sí, protegidos' : 'Sí'}</b></li>
+        <li><span>${ico('historial')} Versiones anteriores</span><b>Se guardan 6 meses</b></li>`;
     };
     pintarProteccion();
 

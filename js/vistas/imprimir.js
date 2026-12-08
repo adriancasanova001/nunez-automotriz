@@ -1,5 +1,6 @@
 // Hoja para imprimir o guardar como PDF (orden de trabajo / presupuesto).
 import { db } from '../db.js';
+import { marcaTaller } from '../marca.js';
 import { descargarFoto } from '../nube.js';
 import { pagado } from './orden-extras.js';
 import { esc, pesos, fecha, etapa, totales } from '../util.js';
@@ -30,7 +31,7 @@ export async function imprimir(el, [id], ctx) {
 
     <article class="hoja">
       <header class="hoja-cab">
-        <img src="img/logo-blanco.jpg" alt="${esc(cfg.nombre)}">
+        ${marcaTaller(cfg).logoDoc ? `<img src="${marcaTaller(cfg).logoDoc}" alt="${esc(cfg.nombre)}">` : `<b style="font-size:1.2rem">${esc(cfg.nombre)}</b>`}
         <div class="datos-taller">
           <b style="color:var(--gris-900);font-size:1rem">${esc(cfg.nombre)}</b><br>
           ${esc(cfg.lema || '')}<br>

@@ -1,5 +1,7 @@
 // Órdenes de trabajo: lista, formulario (nueva/editar) y detalle.
 import { db, nuevoId } from '../db.js';
+import { clave } from '../espacio.js';
+import { ico } from '../iconos.js';
 import { siguienteNumeroOrden, descargarFoto, crearSeguimiento, configurada, versiones, restaurarVersion, sincronizar } from '../nube.js';
 import { extras, bannerAprobacion, marcarAprobacionVista, descontarStock } from './orden-extras.js';
 import { montarDanos } from './danos.js';
@@ -15,7 +17,6 @@ export async function lista(el, _p, ctx) {
   el.innerHTML = `
     <div class="cab-vista">
       <div><h1>Órdenes de trabajo</h1><p>${ordenes.length} en total</p></div>
-      <a class="btn btn-rojo" href="#/orden/nueva">+ Nueva orden</a>
     </div>
     <div class="filtros">
       <input type="search" id="f-texto" placeholder="Buscar patente, cliente o N°" aria-label="Buscar">
@@ -25,7 +26,7 @@ export async function lista(el, _p, ctx) {
         ${ETAPAS.map(e => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}
       </select>
     </div>
-    <div class="tarjeta"><div class="tabla-wrap" id="tabla"></div></div>`;
+    <div id="tabla"></div>`;
 
   const pintar = () => {
     const txt = el.querySelector('#f-texto').value.trim().toLowerCase();
@@ -42,7 +43,16 @@ export async function lista(el, _p, ctx) {
       cont.innerHTML = `<div class="vacio">No hay órdenes con ese filtro.<br><br><a class="btn btn-rojo" href="#/orden/nueva">Abrir una orden</a></div>`;
       return;
     }
-    cont.innerHTML = `<table>
+    // Celular: tarjetas (patente grande, vehículo, cliente y etapa). Tablet y PC: tabla.
+    cont.innerHTML = `<div class="lista-ot solo-celular">${filtradas.map(o => {
+        const e = etapa(o.etapa);
+        return `<a class="ot-fila" href="#/orden/${o.id}">
+          <span class="ot-fila-1"><b class="pat">${esc(o.vehiculo?.patente)}</b><span class="chip" style="background:${e.color}">${esc(e.nombre)}</span></span>
+          <span class="ot-fila-2">${esc([o.vehiculo?.marca, o.vehiculo?.modelo].filter(Boolean).join(' ') || '—')} · ${esc(o.cliente?.nombre || '')}</span>
+          <span class="ot-fila-3"><span>N° ${o.numero} · ${fecha(o.creada)}</span><b>${pesos(totales(o, ctx.config).total)}</b></span>
+        </a>`;
+      }).join('')}</div>
+    <div class="tarjeta no-celular"><div class="tabla-wrap"><table>
       <thead><tr><th>N°</th><th>Fecha</th><th>Patente</th><th>Vehículo</th><th>Cliente</th><th>Etapa</th><th class="num">Total</th></tr></thead>
       <tbody>${filtradas.map(o => {
         const e = etapa(o.etapa);
@@ -52,7 +62,7 @@ export async function lista(el, _p, ctx) {
           <td>${esc(o.cliente?.nombre)}</td>
           <td><span class="chip" style="background:${e.color}">${esc(e.nombre)}</span></td>
           <td class="num">${pesos(totales(o, ctx.config).total)}</td></tr>`;
-      }).join('')}</tbody></table>`;
+      }).join('')}</tbody></table></div></div>`;
   };
   el.querySelector('#f-texto').addEventListener('input', pintar);
   el.querySelector('#f-etapa').addEventListener('change', pintar);
@@ -88,7 +98,7 @@ export async function formulario(el, [id], ctx) {
   const tecActivos = tecnicos.filter(t => t.activo !== false && esTecnico(t));
   const asesores = tecnicos.filter(t => t.activo !== false && esAsesor(t));
   // Asesor por defecto: el de la orden, o el último que se usó en este equipo, o el primero
-  const ultimoAsesor = localStorage.getItem('nunez-asesor');
+  const ultimoAsesor = localStorage.getItem(clave('asesor'));
   const asesorElegido = o.asesorId || (asesores.some(a => a.id === ultimoAsesor) ? ultimoAsesor : asesores[0]?.id);
 
   el.innerHTML = `
@@ -160,8 +170,8 @@ export async function formulario(el, [id], ctx) {
         <h2>Fotos y daños al recibir</h2>
         <p class="muted" style="margin-top:-.4rem">Saca las fotos del vehículo y toca en el dibujo el punto exacto de cada daño. Se guardan al abrir la orden.</p>
         <div class="acciones" style="margin-bottom:.6rem">
-          <label class="btn btn-negro">📷 Tomar foto<input type="file" accept="image/*" capture="environment" multiple class="oculto" id="n-camara"></label>
-          <label class="btn">🖼️ Desde galería<input type="file" accept="image/*" multiple class="oculto" id="n-galeria"></label>
+          <label class="btn btn-negro">${ico('camara')} Tomar foto<input type="file" accept="image/*" capture="environment" multiple class="oculto" id="n-camara"></label>
+          <label class="btn">${ico('imagen')} Desde galería<input type="file" accept="image/*" multiple class="oculto" id="n-galeria"></label>
         </div>
         <div class="galeria" id="n-fotos"><p class="muted">Aún no hay fotos.</p></div>
         <div id="n-danos" style="margin-top:1rem"></div>
@@ -237,7 +247,7 @@ export async function formulario(el, [id], ctx) {
         citaId: desdeCita?.id || null,
       };
     }
-    if (f.asesorId) localStorage.setItem('nunez-asesor', f.asesorId);
+    if (f.asesorId) localStorage.setItem(clave('asesor'), f.asesorId);
     Object.assign(o2, {
       vehiculo: veh, cliente: cli, motivo: f.motivo, servicios: elegidos, tecnicoId: f.tecnicoId || null, asesorId: f.asesorId || null,
       ayudante: { nombre: f.ayudanteNombre, monto: Number(String(f.ayudanteMonto).replace(/\D/g, '')) || 0 },
@@ -301,8 +311,15 @@ export async function detalle(el, [id], ctx) {
       ${o.etapa === 'cliente_rep' && o.fechaRegreso ? `<p class="muted" style="margin-top:.6rem">El cliente vuelve con el vehículo el <b>${fecha(o.fechaRegreso)}</b>.</p>` : ''}
     </section>
 
+    <div class="pestanas" role="tablist" aria-label="Partes de la orden">
+      <button type="button" role="tab" data-ir-pest="1"><span>1</span> Ingreso</button>
+      <button type="button" role="tab" data-ir-pest="2"><span>2</span> Presupuesto</button>
+      <button type="button" role="tab" data-ir-pest="3"><span>3</span> Trabajo y cobro</button>
+    </div>
+
+    <div data-pest="1">
     <h2 class="paso-orden"><span>1</span> Ingreso
-      <label class="btn btn-negro btn-chico" style="margin-left:auto">📷 Tomar foto<input type="file" accept="image/*" capture="environment" multiple class="oculto" id="in-camara-ingreso"></label>
+      <label class="btn btn-negro btn-chico" style="margin-left:auto">${ico('camara')} Tomar foto<input type="file" accept="image/*" capture="environment" multiple class="oculto" id="in-camara-ingreso"></label>
     </h2>
     <div class="grilla grilla-2">
       <section class="tarjeta">
@@ -333,13 +350,16 @@ export async function detalle(el, [id], ctx) {
       <div class="cab-vista" style="margin-bottom:.5rem">
         <h2 style="margin:0">Fotos</h2>
         <div class="acciones">
-          <label class="btn btn-negro btn-chico">📷 Tomar foto<input type="file" accept="image/*" capture="environment" multiple class="oculto" id="in-camara"></label>
-          <label class="btn btn-chico">🖼️ Desde galería<input type="file" accept="image/*" multiple class="oculto" id="in-galeria"></label>
+          <label class="btn btn-negro btn-chico">${ico('camara')} Tomar foto<input type="file" accept="image/*" capture="environment" multiple class="oculto" id="in-camara"></label>
+          <label class="btn btn-chico">${ico('imagen')} Desde galería<input type="file" accept="image/*" multiple class="oculto" id="in-galeria"></label>
         </div>
       </div>
       <div class="galeria" id="galeria"></div>
     </section>
 
+    </div>
+
+    <div data-pest="2">
     <details class="paso-plegable" ${['ingreso', 'taller'].includes(o.etapa) && !o.presupuesto.items.length && !o.diagnostico ? '' : 'open'}>
     <summary class="paso-orden"><span>2</span> Diagnóstico y presupuesto <small class="muted">${['ingreso', 'taller'].includes(o.etapa) && !o.presupuesto.items.length ? '· tócalo cuando pases a diagnóstico' : ''}</small></summary>
     <section class="tarjeta">
@@ -374,7 +394,9 @@ export async function detalle(el, [id], ctx) {
       <datalist id="lista-repuestos">${repuestos.map(r => `<option value="${esc(r.nombre)}">${esc([r.codigo, 'stock ' + (r.stock ?? 0), pesos(r.precio)].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>
     </section>
     </details>
+    </div>
 
+    <div data-pest="3">
     <h2 class="paso-orden"><span>3</span> Trabajo, cobro y entrega</h2>
     <div id="extras"></div>
 
@@ -383,9 +405,23 @@ export async function detalle(el, [id], ctx) {
       <ul class="historial">
         ${[...(o.historial || [])].reverse().map(h => `<li><b>${esc(etapa(h.etapa).nombre)}</b> · ${fecha(h.fecha, true)}${h.nota ? `<br><span class="muted">${esc(h.nota)}</span>` : ''}</li>`).join('')}
       </ul>
-    </section>`;
+    </section>
+    </div>`;
 
   const guardar = async () => { await db.guardar('ordenes', o); };
+
+  // --- Pestañas: Ingreso · Presupuesto · Trabajo y cobro (se abre la que corresponde a la etapa) ---
+  const pestSegunEtapa = ['ingreso', 'taller'].includes(o.etapa) ? '1' : ['diagnostico', 'espera_aut', 'espera_rep', 'cliente_rep'].includes(o.etapa) ? '2' : '3';
+  const irPestana = (n, recordar = true) => {
+    el.querySelectorAll('[data-pest]').forEach(d => { d.hidden = d.dataset.pest !== n; });
+    el.querySelectorAll('[data-ir-pest]').forEach(b => { const act = b.dataset.irPest === n; b.classList.toggle('activa', act); b.setAttribute('aria-selected', act); });
+    if (recordar) sessionStorage.setItem('pest-' + o.id, n);
+  };
+  el.querySelector('.pestanas').addEventListener('click', ev => { const b = ev.target.closest('[data-ir-pest]'); if (b) irPestana(b.dataset.irPest); });
+  const plegable = el.querySelector('details.paso-plegable');
+  plegable.open = true;
+  plegable.querySelector('summary').addEventListener('click', ev => ev.preventDefault());
+  irPestana(sessionStorage.getItem('recienAbierta') === o.id ? '1' : sessionStorage.getItem('pest-' + o.id) || pestSegunEtapa, false);
 
   // --- Etapas ---
   el.querySelector('.etapas-linea').addEventListener('click', ev => {
@@ -501,7 +537,7 @@ export async function detalle(el, [id], ctx) {
         <td><input data-campo="precio" inputmode="numeric" value="${esc(it.precio)}" aria-label="Precio unitario"></td>
         <td><input data-campo="costo" inputmode="numeric" value="${esc(it.costo ?? '')}" ${it.tipo === 'repuesto' ? '' : 'disabled placeholder="—"'} aria-label="Costo"></td>
         <td class="num">${pesos((Number(it.cant) || 0) * (Number(it.precio) || 0))}</td>
-        <td><button class="btn-icono" data-quitar="${it.id}" aria-label="Quitar">🗑️</button></td>
+        <td><button class="btn-icono" data-quitar="${it.id}" aria-label="Quitar">${ico('basura')}</button></td>
       </tr>`).join('')
       : '<tr><td colspan="7" class="muted">Sin presupuesto todavía. Ármalo cuando tengas el diagnóstico: agrega los servicios solicitados, mano de obra o repuestos.</td></tr>';
     pintarResumen();
@@ -600,15 +636,15 @@ export async function detalle(el, [id], ctx) {
     // El enlace de seguimiento se crea apenas se abre la ventana, así el mensaje ya lo trae
     let urlEnlace = '', estadoEnlace = '', errorEnlace = '';
     const armarTexto = () => mensajeCliente(o, ctx, { asesor: asesor?.nombre, tipoDoc, solicitados: nombresSolicitados, enlace: conEnlace ? (urlEnlace || '(enlace de seguimiento)') : '' });
-    const m = modal(automatico ? '✅ Vehículo listo: avisa al cliente' : 'Enviar al cliente', `
+    const m = modal(automatico ? 'Vehículo listo: avisa al cliente' : 'Enviar al cliente', `
       ${automatico ? '<p class="aviso-cliente ok" style="margin-top:0">La orden pasó a <b>Terminado</b>. Este es el aviso para el cliente con la cuenta; revísalo y envíalo.</p>' : ''}
       <div class="campo"><label>¿Qué documento le mandas?</label>${opcionesDoc(tipoDoc, true)}</div>
       ${hayNube ? '<label class="check"><input type="checkbox" id="m-enlace" checked> Agregar enlace de seguimiento en vivo (el cliente ve el avance y puede aprobar el presupuesto)</label><p class="muted" id="m-enlace-estado" style="margin:.2rem 0 .6rem"></p>' : ''}
       <div class="campo"><label for="m-txt">Mensaje (puedes cambiarlo)</label><textarea id="m-txt" style="min-height:230px">${esc(armarTexto())}</textarea></div>
       <p class="muted" id="m-ayuda"></p>
       <div class="acciones envio-pasos">
-        <button class="btn btn-rojo" type="button" id="m-pdf">📄 Enviar PDF</button>
-        <a class="btn btn-verde" id="m-msg" target="_blank" rel="noopener" href="#">💬 Enviar mensaje</a>
+        <button class="btn btn-rojo" type="button" id="m-pdf">${ico('archivo')} Enviar PDF</button>
+        <a class="btn btn-verde" id="m-msg" target="_blank" rel="noopener" href="#">${ico('mensaje')} Enviar mensaje</a>
         <button class="btn" type="button" id="m-copiar">Copiar mensaje</button>
       </div>`);
     const txt = m.querySelector('#m-txt');
@@ -627,17 +663,17 @@ export async function detalle(el, [id], ctx) {
       const esperando = conEnlace && estadoEnlace === 'creando';
       btnMsg.href = enlaceWsp(c.telefono, mensajeFinal());
       btnMsg.classList.toggle('deshabilitado', esperando);
-      btnMsg.textContent = esperando ? '⏳ Creando enlace…' : conEnlace && urlEnlace ? '💬 Enviar mensaje con el enlace' : '💬 Enviar mensaje';
+      btnMsg.innerHTML = esperando ? `${ico('espera')} Creando enlace…` : `${ico('mensaje')} ${conEnlace && urlEnlace ? 'Enviar mensaje con el enlace' : 'Enviar mensaje'}`;
       btnPdf.hidden = !tipoDoc;
       const est = m.querySelector('#m-enlace-estado');
       if (est) {
         est.innerHTML = !conEnlace ? 'Sin enlace de seguimiento.'
-          : estadoEnlace === 'creando' ? '⏳ Creando el enlace de seguimiento…'
-          : urlEnlace ? '✅ Enlace listo: va en el mensaje.'
-          : `⚠️ No se pudo crear el enlace${errorEnlace ? ': ' + esc(errorEnlace) : ''}. <button class="btn btn-chico" type="button" id="m-reintentar">Reintentar</button>`;
+          : estadoEnlace === 'creando' ? 'Creando el enlace de seguimiento…'
+          : urlEnlace ? '<b class="txt-ok">✓</b> Enlace listo: va en el mensaje.'
+          : `<b class="txt-mal">!</b> No se pudo crear el enlace${errorEnlace ? ': ' + esc(errorEnlace) : ''}. <button class="btn btn-chico" type="button" id="m-reintentar">Reintentar</button>`;
       }
       m.querySelector('#m-ayuda').textContent = tipoDoc
-        ? 'Son 2 envíos separados: 📄 Enviar PDF (abre Compartir: elige WhatsApp y el chat del cliente) y 💬 Enviar mensaje (abre directo el chat del cliente con el saludo' + (conEnlace ? ' y el enlace' : '') + '). Puedes hacerlos en cualquier orden.'
+        ? 'Son 2 envíos separados: “Enviar PDF” (abre Compartir: elige WhatsApp y el chat del cliente) y “Enviar mensaje” (abre directo el chat del cliente con el saludo' + (conEnlace ? ' y el enlace' : '') + '). Puedes hacerlos en cualquier orden.'
         : 'Se abre WhatsApp directo en el chat del cliente con el mensaje.';
     };
     const crearEnlace = async () => {
@@ -679,24 +715,24 @@ export async function detalle(el, [id], ctx) {
       aviso((await copiarTexto(mensajeFinal())) ? 'Mensaje copiado' : 'No se pudo copiar', 'ok');
     });
     btnPdf.addEventListener('click', async () => {
-      const texto0 = '📄 Enviar PDF';
+      const texto0 = `${ico('archivo')} Enviar PDF`;
       try {
         if (!pdfListo) {
           btnPdf.disabled = true; btnPdf.textContent = 'Armando PDF…';
           pdfListo = (await pdfPromesa) || await generarPDF(tipoDoc, o, ctx);
         }
         const r = await compartir([pdfListo], { titulo: pdfListo.name });
-        if (r === 'necesita-toque') { btnPdf.textContent = '📄 Toca de nuevo para enviar el PDF'; return; }
-        if (r === 'no-disponible') { descargarArchivo(pdfListo); aviso('PDF descargado: adjúntalo en el chat con el clip 📎'); }
+        if (r === 'necesita-toque') { btnPdf.innerHTML = `${ico('archivo')} Toca de nuevo para enviar el PDF`; return; }
+        if (r === 'no-disponible') { descargarArchivo(pdfListo); aviso('PDF descargado: adjúntalo en el chat con el clip '); }
         if (r === 'compartido' || r === 'no-disponible') {
           btnPdf.textContent = '✓ PDF enviado';
-          aviso('Ahora toca 💬 Enviar mensaje para mandar el saludo' + (conEnlace ? ' y el enlace' : ''), 'ok');
+          aviso('Ahora toca “Enviar mensaje” para mandar el saludo' + (conEnlace ? ' y el enlace' : ''), 'ok');
           return;
         }
-        btnPdf.textContent = texto0;
+        btnPdf.innerHTML = texto0;
       } catch (err) {
         aviso(err.message || 'No se pudo armar el PDF', 'error');
-        btnPdf.textContent = texto0;
+        btnPdf.innerHTML = texto0;
       } finally { btnPdf.disabled = false; }
     });
     pintar();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Seguimiento de su vehículo · JN Núñez Taller</title>
+  <title>Seguimiento de su vehículo</title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0a0a0d">
@@ -13,17 +13,17 @@
     // El cliente ve la página clara u oscura según su teléfono, con el rojo del taller
     (function () {
       var h = document.documentElement, oscuro = matchMedia('(prefers-color-scheme: dark)').matches;
-      h.dataset.tema = oscuro ? 'oscuro' : 'claro'; h.dataset.fondo = 'suave';
-      document.querySelector('meta[name="theme-color"]').content = oscuro ? '#0a0a0d' : '#f3f4f7';
+      h.dataset.tema = oscuro ? 'oscuro' : 'claro';
+      document.querySelector('meta[name="theme-color"]').content = oscuro ? '#0c0d10' : '#f5f6f8';
     })();
   </script>
-  <link rel="stylesheet" href="css/estilos.css?v=20">
+  <link rel="stylesheet" href="css/estilos.css?v=21">
 </head>
 <body class="publica">
   <header class="barra">
-    <span class="marca"><img src="img/icono-192.png" alt="" width="38" height="38"><span><b>JN NÚÑEZ</b> <em>TALLER</em></span></span>
+    <span class="marca" data-marca></span>
   </header>
   <main id="seg"><div class="vacio">Cargando información de su vehículo…</div></main>
-  <script type="module" src="js/seguimiento.js?v=3"></script>
+  <script type="module" src="js/seguimiento.js?v=4"></script>
 </body>
 </html>

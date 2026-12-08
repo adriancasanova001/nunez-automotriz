@@ -3,9 +3,11 @@ import { db, sembrar } from './db.js';
 import { aviso, esc, modal } from './util.js';
 import * as nube from './nube.js';
 import { iniciarVista, iniciarActualizaciones } from './vista.js';
+import { PRODUCTO, marcaInicial, aplicarMarca, marcaTaller } from './marca.js';
 
 // Antes de dibujar nada: elegir el diseño según el tamaño de pantalla
 iniciarVista();
+marcaInicial();
 
 const vista = document.getElementById('vista');
 
@@ -26,7 +28,7 @@ export const ctx = {
   config: null,
   nube,
   navegar(ruta) { location.hash = ruta; },
-  async recargarConfig() { ctx.config = await db.obtener('config', 'taller'); return ctx.config; },
+  async recargarConfig() { ctx.config = await db.obtener('config', 'taller'); if (ctx.config) aplicarMarca(ctx.config); return ctx.config; },
   refrescar() { mostrar(); },
 };
 
@@ -35,13 +37,17 @@ function rutaActual() {
   return RUTAS.find(r => r.patron.test(hash));
 }
 
+let enBienvenida = false;
+
 async function mostrar() {
+  if (enBienvenida) return;
   const hash = location.hash || '#/torre';
   const ruta = rutaActual();
   if (!ruta) { location.hash = '#/torre'; return; }
   const params = hash.match(ruta.patron).slice(1);
 
   document.querySelectorAll('.menu a').forEach(a => a.classList.toggle('activa', a.dataset.ruta === ruta.menu));
+  document.getElementById('b-mas')?.classList.toggle('activa', ['repuestos', 'informes', 'ajustes'].includes(ruta.menu));
   try {
     const modulo = await ruta.cargar();
     // Contenedor nuevo en cada pantalla para no acumular eventos de pantallas anteriores
@@ -72,9 +78,10 @@ function pintarEstado(e) {
 // ---------- Inicio de sesión ----------
 function pantallaLogin() {
   document.body.classList.add('sin-sesion');
+  const m = marcaTaller(null);
   vista.innerHTML = `
     <div class="login">
-      <img src="img/marca-negro.jpg" alt="JN Núñez Taller" class="login-logo">
+      ${m.logoGrande ? `<img src="${m.logoGrande}" alt="${esc(m.nombre)}" class="login-logo">` : `<img src="${PRODUCTO.icono}" alt="" class="login-logo" style="width:96px">`}
       <form id="f-login" class="tarjeta">
         <h1>Ingresar</h1>
         <div class="campo"><label for="l-correo">Correo</label><input id="l-correo" type="email" autocomplete="username" required></div>
@@ -83,6 +90,7 @@ function pantallaLogin() {
         <button class="btn btn-rojo" type="submit" style="width:100%">Entrar</button>
       </form>
       <p><a href="guia.html" target="_blank" rel="noopener">¿Cómo se usa la app? Ver guía</a></p>
+      <p class="login-producto"><img src="${PRODUCTO.icono}" alt=""> ${PRODUCTO.nombre} · ${PRODUCTO.firma}</p>
     </div>`;
   vista.querySelector('#f-login').addEventListener('submit', async ev => {
     ev.preventDefault();
@@ -105,8 +113,18 @@ async function arrancar() {
   if (nube.configurada()) await nube.primeraCarga();
   await sembrar();
   await ctx.recargarConfig();
-  mostrar();
   if (nube.configurada()) nube.iniciarAuto();
+  // Taller nuevo: primero la bienvenida (nombre, marca y quién atiende)
+  const { necesitaBienvenida, bienvenida } = await import('./vistas/bienvenida.js');
+  if (await necesitaBienvenida(ctx.config)) {
+    enBienvenida = true;
+    document.body.classList.add('sin-sesion');
+    const cont = document.createElement('div');
+    vista.replaceChildren(cont);
+    bienvenida(cont, ctx, () => { enBienvenida = false; document.body.classList.remove('sin-sesion'); location.hash = '#/torre'; mostrar(); });
+    return;
+  }
+  mostrar();
 }
 
 // ---------- Ayuda ----------
@@ -125,6 +143,13 @@ async function abrirAyuda() {
 
 async function iniciar() {
   document.getElementById('b-ayuda')?.addEventListener('click', abrirAyuda);
+  // Celular: Repuestos, Informes y Ajustes van dentro de "Más"
+  document.getElementById('b-mas')?.addEventListener('click', () => {
+    const extras = [...document.querySelectorAll('.menu .menu-extra')];
+    const detalle = { repuestos: 'Inventario y stock', informes: 'Ventas y tiempos del mes', ajustes: 'Marca, datos del taller, personal y respaldos' };
+    const m = modal('Más', `<div class="lista-mas">${extras.map(e => `<a href="${e.getAttribute('href')}">${e.querySelector('svg').outerHTML}<span>${e.textContent}<small>${detalle[e.dataset.ruta] || ''}</small></span></a>`).join('')}</div>`);
+    m.addEventListener('click', ev => { if (ev.target.closest('a')) m.cerrar(); });
+  });
   window.addEventListener('hashchange', mostrar);
   window.addEventListener('online', () => pintarEstado(nube.estado));
   window.addEventListener('offline', () => pintarEstado(nube.estado));

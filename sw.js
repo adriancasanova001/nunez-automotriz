@@ -1,21 +1,27 @@
 // Permite abrir la app sin internet, instalarla y actualizarla.
 // IMPORTANTE: al publicar una versión nueva, cambiar VERSION. Así los equipos instalados
-// detectan la actualización y le muestran a Joel el aviso "Hay una actualización".
-const VERSION = '2026.12.08-10';
-const CACHE = 'nunez-taller-' + VERSION;
+// detectan la actualización y le muestran al taller el aviso "Hay una actualización".
+const VERSION = '2026.12.09-1';
+// Un caché por instalación (varias comparten la dirección): el prefijo incluye la carpeta de esta app
+const PREFIJO = /github\.io$/.test(location.hostname) ? 'nunez-taller-' : 'tad-' + new URL('./', location.href).pathname + '-';
+const CACHE = PREFIJO + VERSION;
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/estilos.css',
-  './guia.html', './js/ayuda.js', './js/documentos.js', './js/app.js', './js/db.js', './js/util.js', './js/nube.js', './js/config-nube.js', './js/vista.js',
+  './guia.html', './js/ayuda.js', './js/documentos.js', './js/app.js', './js/db.js', './js/util.js', './js/nube.js', './js/config-nube.js', './js/vista.js', './js/marca.js', './js/espacio.js', './lib/supabase.js', './lib/jspdf.js', './js/seguimiento.js', './seguimiento.html', './js/iconos.js', './fuentes/inter.woff2', './img/producto/icono.svg',
   './js/vistas/torre.js', './js/vistas/ordenes.js', './js/vistas/agenda.js',
   './js/vistas/informes.js', './js/vistas/ajustes.js', './js/vistas/imprimir.js',
-  './js/vistas/orden-extras.js', './js/vistas/repuestos.js', './js/vistas/danos.js',
-  './img/icono-192.png', './img/icono-512.png', './img/logo-negro.jpg', './img/logo-blanco.jpg', './img/marca-negro.jpg', './img/icono-96.png', './img/auto/frente.jpg', './img/auto/lado.jpg', './img/auto/lado-der.jpg', './img/auto/atras.jpg', './img/auto/techo.jpg',
+  './js/vistas/orden-extras.js', './js/vistas/repuestos.js', './js/vistas/danos.js', './js/vistas/bienvenida.js',
+  './img/icono-192.png', './img/icono-512.png', './img/icono-96.png', './img/auto/frente.jpg', './img/auto/lado.jpg', './img/auto/lado-der.jpg', './img/auto/atras.jpg', './img/auto/techo.jpg',
 ];
+
+const OPCIONALES = ['./img/logo-negro.jpg', './img/logo-blanco.jpg', './img/marca-negro.jpg'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     await c.addAll(ARCHIVOS.map(a => new Request(a, { cache: 'reload' })));
+    // Imágenes propias de la instalación (logo del taller piloto): si no existen, no pasa nada
+    await Promise.all(OPCIONALES.map(a => c.add(new Request(a, { cache: 'reload' })).catch(() => {})));
     // Primera instalación: se activa de inmediato. Si ya había una versión, espera a que el usuario toque "Actualizar".
     if (!self.registration.active) await self.skipWaiting();
   })());
@@ -28,7 +34,7 @@ self.addEventListener('message', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('nunez-taller-') && k !== CACHE).map(k => caches.delete(k))))
+    caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREFIJO) && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -38,13 +44,6 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // La librería de Supabase (CDN, versión fija) se guarda la primera vez y se usa desde el equipo
-  if (url.hostname === 'cdn.jsdelivr.net') {
-    e.respondWith(caches.match(req).then(r => r || fetch(req).then(resp => {
-      const copia = resp.clone(); caches.open(CACHE).then(c => c.put(req, copia)); return resp;
-    })));
-    return;
-  }
   if (url.origin !== location.origin) return;
   const desdeRed = req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache' }) : fetch(new Request(req, { cache: 'no-cache' }));
   e.respondWith(

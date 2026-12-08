@@ -2,6 +2,7 @@
 // Cada vista es una ilustración (img/auto/*.jpg) con zonas invisibles por pieza encima.
 // Se toca con el dedo el punto exacto del daño: la pieza se resalta y queda una marca numerada ahí. Sale en el PDF.
 import { db } from '../db.js';
+import { ico } from '../iconos.js';
 import { esc, aviso, modal, confirmar, comprimirFoto } from '../util.js';
 
 export const TIPOS_DANO = [
@@ -180,7 +181,7 @@ export function montarDanos(cont, o, guardar, alCambiarFotos) {
     const marcas = provisional ? [...o.recepcion.danos, provisional] : o.recepcion.danos;
     if (provisional) numeros.set(provisional.id, ordenados.length + 1);
     caja.innerHTML = svgVista(vista, marcas, { numeros, resaltar: provisional?.zona });
-    lista.innerHTML = ordenados.length ? ordenados.map(d => `<li data-editar="${d.id}"><b>${numeros.get(d.id)}.</b> ${esc(textoDano(d))}${d.fotoId ? ' 📷' : ''}</li>`).join('')
+    lista.innerHTML = ordenados.length ? ordenados.map(d => `<li data-editar="${d.id}"><b>${numeros.get(d.id)}.</b> ${esc(textoDano(d))}${d.fotoId ? ' ' + ico('camara') : ''}</li>`).join('')
       : '<li class="muted" style="list-style:none;margin-left:-1.2rem">Sin daños marcados.</li>';
     for (const v of VISTAS_AUTO) {
       const n = o.recepcion.danos.filter(d => d.vista === v.id).length;
@@ -195,7 +196,7 @@ export function montarDanos(cont, o, guardar, alCambiarFotos) {
           <div class="segmentos">${TIPOS_DANO.map((t, i) => `<label><input type="radio" name="tipo" value="${t.id}" ${(d.tipo || (i === 0 ? 'rayon' : '')) === t.id ? 'checked' : ''}><span>${t.nombre}</span></label>`).join('')}</div></div>
         <div class="campo"><label for="d-nota">Detalle (opcional)</label><input id="d-nota" name="nota" value="${esc(d.nota || '')}" placeholder="Ej: rayón de 10 cm, abolladura leve"></div>
         <div class="acciones" style="margin-bottom:.6rem">
-          <label class="btn btn-negro btn-chico">📷 ${d.fotoId ? 'Cambiar foto' : 'Foto de este daño'}<input type="file" accept="image/*" capture="environment" class="oculto" id="d-foto"></label>
+          <label class="btn btn-negro btn-chico">${ico('camara')} ${d.fotoId ? 'Cambiar foto' : 'Foto de este daño'}<input type="file" accept="image/*" capture="environment" class="oculto" id="d-foto"></label>
           <span class="muted" id="d-foto-estado">${d.fotoId ? 'Tiene foto' : ''}</span>
         </div>
         <div class="acciones">

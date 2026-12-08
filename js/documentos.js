@@ -1,6 +1,7 @@
 // Documentos PDF (orden de ingreso, presupuesto, orden de trabajo), mensajes al cliente y compartir.
 // El PDF se arma en el mismo equipo con jsPDF: una hoja ordenada con logo, datos, fotos y firma.
 import { db } from './db.js';
+import { marcaTaller, hexARgb, logoParaDocumento } from './marca.js';
 import { descargarFoto } from './nube.js';
 import { etapa, totales, pesos, fecha } from './util.js';
 import { VISTAS_AUTO, numerarDanos, textoDano, pngVista } from './vistas/danos.js';
@@ -22,7 +23,7 @@ export function documentoSugerido(o) {
 
 // ---------- Mensaje al cliente con el saludo del asesor ----------
 export function mensajeCliente(o, ctx, { asesor, tipoDoc, enlace, solicitados = [] } = {}) {
-  const taller = ctx.config?.nombre || 'JN Núñez Taller';
+  const taller = marcaTaller(ctx.config).nombre;
   const c = o.cliente || {}, v = o.vehiculo || {};
   const nombre = (c.nombre || '').split(' ')[0];
   const auto = [v.marca, v.modelo].filter(Boolean).join(' ') || 'vehículo';
@@ -67,7 +68,7 @@ export function mensajeCliente(o, ctx, { asesor, tipoDoc, enlace, solicitados = 
 // ---------- PDF ----------
 let jsPDFmod = null;
 async function cargarJsPDF() {
-  if (!jsPDFmod) jsPDFmod = await import('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm');
+  if (!jsPDFmod) jsPDFmod = await import('../lib/jspdf.js');
   return jsPDFmod.jsPDF || jsPDFmod.default?.jsPDF || jsPDFmod.default;
 }
 
@@ -102,7 +103,8 @@ export async function generarPDF(tipo, o, ctx) {
   const asesor = personal.find(p => p.id === o.asesorId)?.nombre;
   const tecnico = personal.find(p => p.id === o.tecnicoId)?.nombre;
   const v = o.vehiculo || {}, c = o.cliente || {}, rec = o.recepcion || {};
-  const ROJO = [225, 6, 0], GRIS = [90, 98, 110], NEGRO = [17, 24, 39], LINEA = [225, 228, 233];
+  const marcaT = marcaTaller(cfg);
+  const ROJO = hexARgb(marcaT.color), GRIS = [90, 98, 110], NEGRO = [17, 24, 39], LINEA = [225, 228, 233];
   const W = 210, M = 14, ANCHO = W - 2 * M;
   let y = M;
 
@@ -129,10 +131,11 @@ export async function generarPDF(tipo, o, ctx) {
 
   // --- Encabezado ---
   try {
-    const logo = await imagenComoDataUrl('img/logo-blanco.jpg');
-    doc.addImage(logo, 'JPEG', M, y - 2, 30, 30);
+    const logo = await logoParaDocumento(marcaT.logoDoc);
+    const f = Math.min(46 / logo.ancho, 30 / logo.alto);   // cabe en 46 x 30 mm sin deformarse
+    doc.addImage(logo.datos, 'JPEG', M, y - 2, logo.ancho * f, logo.alto * f);
   } catch { /* sin logo */ }
-  texto(cfg.nombre || 'JN Núñez Taller', W - M, y + 4, { tam: 14, negrita: true, alinear: 'right' });
+  texto(marcaT.nombre, W - M, y + 4, { tam: 14, negrita: true, alinear: 'right' });
   const datosTaller = [cfg.lema, cfg.rut && 'RUT ' + cfg.rut, cfg.direccion, cfg.telefono, cfg.correo].filter(Boolean);
   datosTaller.forEach((d, i) => texto(d, W - M, y + 10 + i * 4.3, { tam: 8.5, color: GRIS, alinear: 'right' }));
   y += 31;
@@ -305,7 +308,7 @@ export async function generarPDF(tipo, o, ctx) {
   const paginas = doc.getNumberOfPages();
   for (let p = 1; p <= paginas; p++) {
     doc.setPage(p);
-    texto(`${cfg.nombre || 'JN Núñez Taller'} · ${TIPOS_DOC[tipo].titulo} N° ${o.numero} · ${v.patente || ''}`, M, 290, { tam: 7.5, color: GRIS });
+    texto(`${marcaT.nombre} · ${TIPOS_DOC[tipo].titulo} N° ${o.numero} · ${v.patente || ''}`, M, 290, { tam: 7.5, color: GRIS });
     texto(`Página ${p} de ${paginas}`, W - M, 290, { tam: 7.5, color: GRIS, alinear: 'right' });
   }
 
