@@ -3,6 +3,7 @@
 import { db, nuevoId } from '../db.js';
 import { esc, pesos, fecha, hoyISO, etapa, totales, aviso, modal, confirmar, datosFormulario } from '../util.js';
 import { montarDanos } from './danos.js';
+import { htmlBitacoraAnterior } from './bitacora.js';
 
 export const FORMAS_PAGO = ['Efectivo', 'Transferencia', 'Débito', 'Crédito', 'Otro'];
 
@@ -15,7 +16,80 @@ const CHEQUEOS = [
   ['luces', 'Luces malas'], ['tablero', 'Testigos encendidos'], ['radio', 'Radio / pantalla'],
   ['repuesto', 'Rueda de repuesto'], ['gata', 'Gata y llave'], ['documentos', 'Documentos'],
 ];
+// Para motos cambia lo que se revisa al recibir
+const CHEQUEOS_MOTO = [
+  ['rayones', 'Rayones'], ['abolladuras', 'Golpes o señales de caída'], ['luces', 'Luces malas'],
+  ['tablero', 'Testigos encendidos'], ['espejos', 'Espejos dañados o faltantes'], ['casco', 'Deja casco'],
+  ['maleta', 'Maleta / top case'], ['herramientas', 'Herramientas'], ['documentos', 'Documentos'],
+];
+const chequeosDe = o => (o.vehiculo?.tipo === 'moto' ? CHEQUEOS_MOTO : CHEQUEOS);
 const COMBUSTIBLE = ['Reserva', '1/4', '1/2', '3/4', 'Lleno'];
+
+// ---------- Recepción: piezas que usan la orden nueva (todo en una pantalla) y el detalle de la orden ----------
+export const htmlChequeos = (o, rec = {}) => chequeosDe(o).map(([k, n]) => `<label class="check"><input type="checkbox" name="${k}" ${rec[k] ? 'checked' : ''}> ${n}</label>`).join('');
+
+export function htmlRecepcion(o, rec = {}) {
+  return `
+        <div class="campo"><label>Combustible</label>
+          <div class="segmentos">${COMBUSTIBLE.map(n => `<label><input type="radio" name="combustible" value="${n}" ${rec.combustible === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
+        </div>
+        <div class="campo"><label>Estado al recibir (marca lo que corresponda)</label>
+          <div class="chequeos" id="rec-chequeos">${htmlChequeos(o, rec)}</div>
+        </div>
+        <div class="fila-campos">
+          <div class="campo"><label for="r-obj">Objetos de valor dentro</label><input id="r-obj" name="objetos" value="${esc(rec.objetos || '')}" placeholder="Ej: lentes, cargador"></div>
+          <div class="campo"><label for="r-obs">Observaciones</label><input id="r-obs" name="observaciones" value="${esc(rec.observaciones || '')}" placeholder="Ej: rayón puerta trasera izq."></div>
+        </div>
+        <div class="campo" id="campo-firma"><label>Firma del cliente</label>
+          <div class="firma-caja">
+            ${rec.firma ? `<img src="${rec.firma}" alt="Firma del cliente" id="firma-img">` : ''}
+            <canvas id="firma" class="${rec.firma ? 'oculto' : ''}" aria-label="Espacio para firmar con el dedo"></canvas>
+          </div>
+          <div class="acciones" style="margin-top:.4rem">
+            <button class="btn btn-borrar-firma" type="button" id="b-firma-limpiar">✕ Borrar firma</button>
+          </div>
+          <p class="muted" id="nota-firma" style="margin:.35rem 0 0;font-size:.84rem">${rec.firma ? 'Para cambiarla, toca Borrar firma y el cliente firma de nuevo.' : 'El cliente firma con el dedo en el recuadro blanco. Si queda mal, toca Borrar firma.'}</p>
+        </div>`;
+}
+
+/** Pasa lo marcado en el formulario (combustible, estado, objetos, observaciones) a la recepción. */
+export function leerRecepcion(fd, o, rec) {
+  rec.combustible = fd.get('combustible') || '';
+  for (const [k] of chequeosDe(o)) rec[k] = fd.get(k) === 'on';
+  rec.objetos = String(fd.get('objetos') || '').trim();
+  rec.observaciones = String(fd.get('observaciones') || '').trim();
+}
+
+/** Recuadro para firmar con el dedo. */
+export function lienzoFirma(canvas) {
+  const c = canvas.getContext('2d');
+  let firmado = false, dibujando = false;
+  const preparar = () => {
+    const r = canvas.getBoundingClientRect();
+    const escala = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, r.width * escala); canvas.height = Math.max(1, r.height * escala);
+    c.setTransform(escala, 0, 0, escala, 0, 0);
+    c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#111';
+    firmado = false;
+  };
+  requestAnimationFrame(preparar);
+  const pos = ev => { const r = canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  canvas.addEventListener('pointerdown', ev => {
+    if (!firmado && Math.abs(canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1) - canvas.width) > 2) preparar();   // cambió el tamaño (giró el celular)
+    dibujando = true; canvas.setPointerCapture(ev.pointerId); c.beginPath(); c.moveTo(...pos(ev));
+  });
+  canvas.addEventListener('pointermove', ev => { if (!dibujando) return; c.lineTo(...pos(ev)); c.stroke(); firmado = true; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => canvas.addEventListener(t, () => { dibujando = false; }));
+  return {
+    hayFirma: () => firmado,
+    limpiar: () => { preparar(); c.clearRect(0, 0, canvas.width, canvas.height); },
+    png: () => {   // firma en PNG chica para que no pese
+      const t = document.createElement('canvas'); t.width = 600; t.height = 200;
+      const tc = t.getContext('2d'); tc.fillStyle = '#fff'; tc.fillRect(0, 0, 600, 200); tc.drawImage(canvas, 0, 0, 600, 200);
+      return t.toDataURL('image/png');
+    },
+  };
+}
 
 // ---------- Respuesta del cliente (desde el enlace de seguimiento) ----------
 export function bannerAprobacion(o) {
@@ -63,7 +137,7 @@ export async function extras(cont, o, ctx, guardar, alCambiarFotos) {
 
   cont.innerHTML = `
     <div class="grilla grilla-2">
-      <section class="tarjeta" id="caja">
+      <section class="tarjeta solo-pro" id="caja">
         <div class="cab-vista" style="margin-bottom:.4rem"><h2 style="margin:0">Caja</h2><button class="btn btn-chico btn-rojo" id="b-pago">+ Registrar pago</button></div>
         <div id="caja-cuerpo"></div>
       </section>
@@ -91,31 +165,13 @@ export async function extras(cont, o, ctx, guardar, alCambiarFotos) {
         ${rec.firma ? `<span class="chip" style="background:var(--verde)">Firmada ${fecha(rec.fechaFirma, true)}</span>` : '<span class="chip" style="background:#52525b">Sin firma</span>'}</div>
       <div id="danos-auto"></div>
       <form id="f-rec">
-        <div class="campo"><label>Combustible</label>
-          <div class="segmentos">${COMBUSTIBLE.map(n => `<label><input type="radio" name="combustible" value="${n}" ${rec.combustible === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
-        </div>
-        <div class="campo"><label>Estado al recibir (marca lo que corresponda)</label>
-          <div class="chequeos">${CHEQUEOS.map(([k, n]) => `<label class="check"><input type="checkbox" name="${k}" ${rec[k] ? 'checked' : ''}> ${n}</label>`).join('')}</div>
-        </div>
-        <div class="fila-campos">
-          <div class="campo"><label for="r-obj">Objetos de valor dentro</label><input id="r-obj" name="objetos" value="${esc(rec.objetos || '')}" placeholder="Ej: lentes, cargador"></div>
-          <div class="campo"><label for="r-obs">Observaciones</label><input id="r-obs" name="observaciones" value="${esc(rec.observaciones || '')}" placeholder="Ej: rayón puerta trasera izq."></div>
-        </div>
-        <div class="campo"><label>Firma del cliente</label>
-          <div class="firma-caja">
-            ${rec.firma ? `<img src="${rec.firma}" alt="Firma del cliente" id="firma-img">` : ''}
-            <canvas id="firma" class="${rec.firma ? 'oculto' : ''}" aria-label="Espacio para firmar con el dedo"></canvas>
-          </div>
-          <div class="acciones" style="margin-top:.4rem">
-            <button class="btn btn-chico" type="button" id="b-firma-limpiar">${rec.firma ? 'Volver a firmar' : 'Borrar firma'}</button>
-          </div>
-        </div>
+        ${htmlRecepcion(o, rec)}
         <div class="acciones barra-guardar"><button class="btn btn-rojo" type="submit">Guardar recepción</button></div>
       </form>
     </section>
 
     <section class="tarjeta">
-      <h2>Historial del vehículo ${esc(pat || '')}</h2>
+      <h2>Hoja de vida del vehículo ${esc(pat || '')}</h2>
       ${anteriores.length ? `<div class="tabla-wrap"><table>
         <thead><tr><th>N°</th><th>Fecha</th><th class="num">Km</th><th>Trabajo</th><th>Etapa</th><th class="num">Total</th></tr></thead>
         <tbody>${anteriores.map(x => `<tr class="fila-link" data-ir="${x.id}">
@@ -124,6 +180,7 @@ export async function extras(cont, o, ctx, guardar, alCambiarFotos) {
           <td><span class="chip" style="background:${etapa(x.etapa).color}">${esc(etapa(x.etapa).nombre)}</span></td>
           <td class="num">${pesos(totales(x, ctx.config).total)}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="muted" style="margin:0">Es la primera vez que este vehículo viene al taller.</p>'}
+      ${htmlBitacoraAnterior(anteriores)}
     </section>`;
 
   // --- Esquema del vehículo para marcar daños ---
@@ -195,46 +252,33 @@ export async function extras(cont, o, ctx, guardar, alCambiarFotos) {
 
   // --- Recepción con firma ---
   const canvas = cont.querySelector('#firma');
-  const ctx2d = canvas.getContext('2d');
-  let firmado = false;
-  const prepararLienzo = () => {
-    const r = canvas.getBoundingClientRect();
-    const escala = window.devicePixelRatio || 1;
-    canvas.width = Math.max(1, r.width * escala); canvas.height = Math.max(1, r.height * escala);
-    ctx2d.setTransform(escala, 0, 0, escala, 0, 0);
-    ctx2d.lineWidth = 2.4; ctx2d.lineCap = 'round'; ctx2d.lineJoin = 'round'; ctx2d.strokeStyle = '#111';
-    firmado = false;
-  };
-  requestAnimationFrame(prepararLienzo);
-  let dibujando = false;
-  const pos = ev => { const r = canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
-  canvas.addEventListener('pointerdown', ev => { dibujando = true; canvas.setPointerCapture(ev.pointerId); ctx2d.beginPath(); ctx2d.moveTo(...pos(ev)); });
-  canvas.addEventListener('pointermove', ev => { if (!dibujando) return; ctx2d.lineTo(...pos(ev)); ctx2d.stroke(); firmado = true; });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => canvas.addEventListener(t, () => { dibujando = false; }));
-  cont.querySelector('#b-firma-limpiar').addEventListener('click', ev => {
-    cont.querySelector('#firma-img')?.remove();
-    canvas.classList.remove('oculto');
-    ev.target.textContent = 'Borrar firma';
-    prepararLienzo();
-    ctx2d.clearRect(0, 0, canvas.width, canvas.height);
-    rec.borrarFirma = true;
+  const firma = lienzoFirma(canvas);
+  cont.querySelector('#b-firma-limpiar').addEventListener('click', async () => {
+    const guardada = Boolean(rec.firma);
+    if (!guardada && !firma.hayFirma()) { aviso('Todavía no hay firma'); return; }
+    if (!(await confirmar(guardada ? '¿Borrar la firma del cliente? Tendrá que firmar de nuevo.' : '¿Borrar lo que se firmó?'))) return;
+    if (guardada) {   // la firma ya estaba guardada: se borra y se guarda de inmediato, sin esperar "Guardar recepción"
+      rec.firma = null; rec.fechaFirma = null;
+      delete rec.borrarFirma;
+      await guardar();
+      // La tarjeta de recepción se muestra fuera de "cont" (la orden la mueve a su pestaña): se busca desde el lienzo
+      const tarjeta = canvas.closest('section');
+      tarjeta?.querySelector('#firma-img')?.remove();
+      canvas.classList.remove('oculto');
+      const chip = tarjeta?.querySelector('.cab-vista .chip');
+      if (chip) { chip.textContent = 'Sin firma'; chip.style.background = '#52525b'; }
+      const nota = tarjeta?.querySelector('#nota-firma');
+      if (nota) nota.textContent = 'El cliente firma con el dedo en el recuadro blanco. Si queda mal, toca Borrar firma.';
+    }
+    firma.limpiar();
+    aviso(guardada ? 'Firma borrada' : 'Listo, puede firmar de nuevo');
   });
   cont.querySelector('#f-rec').addEventListener('submit', async ev => {
     ev.preventDefault();
     const fd = new FormData(ev.target);
-    rec.combustible = fd.get('combustible') || '';
-    for (const [k] of CHEQUEOS) rec[k] = fd.get(k) === 'on';
-    rec.objetos = (fd.get('objetos') || '').trim();
-    rec.observaciones = (fd.get('observaciones') || '').trim();
-    if (firmado) {
-      // Firma en PNG chica para que no pese
-      const t = document.createElement('canvas'); t.width = 600; t.height = 200;
-      const tc = t.getContext('2d'); tc.fillStyle = '#fff'; tc.fillRect(0, 0, 600, 200); tc.drawImage(canvas, 0, 0, 600, 200);
-      rec.firma = t.toDataURL('image/png');
-      rec.fechaFirma = new Date().toISOString();
-    } else if (rec.borrarFirma) {
-      rec.firma = null; rec.fechaFirma = null;
-    }
+    leerRecepcion(fd, o, rec);
+    if (firma.hayFirma()) { rec.firma = firma.png(); rec.fechaFirma = new Date().toISOString(); }
+    else if (rec.borrarFirma) { rec.firma = null; rec.fechaFirma = null; }
     delete rec.borrarFirma;
     await guardar();
     aviso('Recepción guardada');

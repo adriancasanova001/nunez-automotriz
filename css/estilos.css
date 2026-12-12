@@ -10,8 +10,8 @@
 /* ===================== TEMA OSCURO (por defecto) ===================== */
 :root {
   /* Acento: color del taller. js/marca.js fija --acento, --acento-rgb y --sobre-acento; los tonos se derivan aquí */
-  --acento: #0f8f6f;
-  --acento-rgb: 15 143 111;
+  --acento: #0f766e;
+  --acento-rgb: 15 118 110;
   --sobre-acento: #ffffff;
   --acento-2: color-mix(in srgb, var(--acento) 80%, #000);
   --acento-1: color-mix(in srgb, var(--acento) 82%, #fff);
@@ -81,9 +81,10 @@ html[data-tema="claro"] {
   --celeste-texto: #0369a1;
   --verde-texto: #15803d;
   --ambar-texto: #b45309;
-  --fondo: #f5f6f8;
+  /* Estilo Menta de Ordenaíto: fondo y bordes con un toque muy suave del color del taller (con el verde del producto queda menta) */
+  --fondo: color-mix(in srgb, var(--acento) 7%, #fff);
   --sup: #ffffff;
-  --sup-2: #f1f3f5;
+  --sup-2: color-mix(in srgb, var(--acento) 4%, #f4f6f7);
   --tinta-rgb: 15 23 42;
   --texto: #0f172a;
   --texto-2: #334155;
@@ -92,8 +93,8 @@ html[data-tema="claro"] {
   --gris-400: #9aa3af;
   --gris-200: rgb(var(--tinta-rgb) / .10);
   --gris-100: rgb(var(--tinta-rgb) / .04);
-  --vidrio-borde: rgb(15 23 42 / .08);
-  --vidrio-sombra: 0 1px 2px rgb(15 23 42 / .05);
+  --vidrio-borde: color-mix(in srgb, var(--acento) 16%, #e2e6ea);
+  --vidrio-sombra: 0 6px 18px -12px rgb(var(--acento-rgb) / .28);
   --barra-bg: rgb(255 255 255 / .86);
   --menu-bg: rgb(255 255 255 / .94);
   --campo-bg: #fff;
@@ -183,6 +184,11 @@ html[data-vista="celular"] .barra-guardar {
   border: 1px solid var(--vidrio-borde); box-shadow: 0 8px 24px rgb(0 0 0 / .14);
 }
 html[data-vista="celular"] .barra-guardar .btn { flex: 1; }
+/* Orden nueva: el botón "Abrir orden" va al final del formulario (no flota), para que no se toque antes de terminar */
+.fin-formulario { margin-top: 1.2rem; }
+html[data-vista="celular"] .fin-formulario .btn { flex: 1; }
+.nota-fin { margin: .6rem 0 0; text-align: center; font-size: .88rem; }
+.btn.btn-borrar-firma { color: var(--rojo-texto); border-color: color-mix(in srgb, var(--rojo) 45%, transparent); }
 html[data-vista="celular"] body.escribiendo .menu { display: none; }
 html[data-vista="celular"] body.escribiendo { --espacio-menu: 0px; }
 html { scroll-padding-bottom: calc(var(--espacio-menu, 6rem) + 5rem); }
@@ -221,6 +227,14 @@ html.tactil .check input { width: 22px; height: 22px; }
 html.tactil .segmentos span { padding: .6rem 1rem; }
 html.tactil .btn-icono { padding: .6rem; }
 
+html.tactil .btn { min-height: 46px; }
+html.tactil .btn-chico { min-height: 40px; padding: .4rem .85rem; }
+html.tactil input, html.tactil select, html.tactil textarea { min-height: 48px; font-size: 16px; }
+html.tactil .etapa-btn { padding: .55rem .95rem; font-size: .86rem; }
+html.tactil .check input { width: 22px; height: 22px; }
+html.tactil .segmentos span { padding: .6rem 1rem; }
+html.tactil .btn-icono { padding: .6rem; }
+
 /* Botones: planos, uno principal por pantalla */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
@@ -244,20 +258,6 @@ html.tactil .check input { width: 22px; height: 22px; }
 html.tactil .segmentos span { padding: .6rem 1rem; }
 html.tactil .btn-icono { padding: .6rem; }
 
-/* Botones */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
-  min-height: 42px; padding: .55rem 1.05rem; border-radius: var(--radio-chico);
-  border: 1px solid var(--gris-200); background: var(--gris-100); color: var(--texto);
-  font: inherit; font-weight: 650; text-decoration: none; cursor: pointer;
-  transition: transform .15s, box-shadow .2s, background .2s, border-color .2s;
-}
-.btn:hover { border-color: rgb(var(--tinta-rgb) / .28); background: rgb(var(--tinta-rgb) / .09); }
-.btn:active { transform: translateY(1px) scale(.99); }
-.btn-rojo { background: var(--grad-rojo); border-color: transparent; color: #fff; box-shadow: 0 6px 20px var(--rojo-brillo), inset 0 1px 0 rgb(255 255 255 / .25); }
-.btn-rojo:hover { background: var(--grad-rojo); filter: brightness(1.08); box-shadow: 0 8px 26px rgb(var(--acento-rgb) / .5), inset 0 1px 0 rgb(255 255 255 / .3); }
-.btn-negro { background: linear-gradient(135deg, #2a2a33, #111116); border-color: rgb(255 255 255 / .14); color: #fff; }
-.btn-verde { background: linear-gradient(135deg, #4ade80, #16a34a); border-color: transparent; color: #04210f; box-shadow: 0 6px 20px rgb(34 197 94 / .3); }
 .btn-chico { min-height: 34px; padding: .3rem .75rem; font-size: .85rem; }
 .btn-icono { background: none; border: 0; font-size: 1.05rem; cursor: pointer; padding: .4rem; color: inherit; border-radius: 8px; }
 .btn-icono:hover { background: var(--gris-100); }
@@ -323,6 +323,23 @@ tr.fila-link:hover td { background: rgb(var(--tinta-rgb) / .05); }
 /* Formularios */
 .campo { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .85rem; }
 .campo label { font-weight: 600; font-size: .86rem; color: var(--texto-2); }
+
+/* Lista desplegable de marcas y modelos (js/marcas.js) */
+.con-sugerencias { position: relative; }
+.sugerencias {
+  position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin-top: 2px;
+  max-height: 264px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  background: var(--sup-2); border: 1px solid rgb(var(--tinta-rgb) / .16); border-radius: 12px;
+  box-shadow: 0 12px 28px rgb(0 0 0 / .28);
+}
+.sugerencias button {
+  display: block; width: 100%; min-height: 44px; padding: .55rem .8rem; text-align: left;
+  background: none; border: 0; border-bottom: 1px solid rgb(var(--tinta-rgb) / .07);
+  color: var(--texto); font: inherit; cursor: pointer;
+}
+.sugerencias button:last-child { border-bottom: 0; }
+.sugerencias button:hover, .sugerencias button:active { background: var(--acento-suave); }
+.sugerencias p { margin: 0; padding: .7rem .8rem; color: var(--gris-600); font-size: .86rem; }
 input, select, textarea {
   font: inherit; padding: .62rem .75rem; border: 1px solid var(--gris-200); border-radius: var(--radio-chico);
   background: var(--campo-bg); color: var(--texto); width: 100%; min-height: 44px;
@@ -373,7 +390,8 @@ textarea { min-height: 84px; resize: vertical; }
 
 /* Agenda */
 .dia { margin-bottom: 1.1rem; }
-.dia h3 { text-transform: capitalize; font-size: .92rem; color: var(--gris-600); margin-bottom: .5rem; }
+.dia h3::first-letter { text-transform: uppercase; }
+.dia h3 { font-size: .92rem; color: var(--gris-600); margin-bottom: .5rem; }
 .cita { display: flex; gap: .8rem; align-items: flex-start; border-radius: 14px; padding: .8rem; margin-bottom: .55rem; border-left: 3px solid var(--celeste); }
 .cita .hora { font-weight: 800; min-width: 54px; color: var(--celeste-texto); }
 .cita .info { flex: 1; }
@@ -440,7 +458,7 @@ html[data-vista="celular"] .aviso-actualizacion .btn { min-height: 44px; padding
 .colores input:focus-visible + i { outline: 2px solid var(--acento-texto); outline-offset: 3px; }
 
 /* Pasos de la orden: 1 Ingreso · 2 Diagnóstico y presupuesto · 3 Trabajo y entrega */
-.paso-orden { display: flex; align-items: center; gap: .55rem; font-size: 1.05rem; margin: 1.4rem 0 .7rem; color: var(--texto); }
+.cab-vista .paso-orden { display: flex; align-items: center; gap: .55rem; font-size: 1.05rem; margin: 1.4rem 0 .7rem; color: var(--texto); }
 .paso-orden > span { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--acento); color: var(--sobre-acento); font-size: .85rem; font-weight: 800; flex: 0 0 auto; }
 .paso-orden small { font-weight: 500; font-size: .82rem; }
 details.paso-plegable > summary { cursor: pointer; list-style: none; }
@@ -451,7 +469,7 @@ details.paso-plegable:not([open]) > summary::after { transform: rotate(-90deg); 
 
 /* Esquema del vehículo para marcar daños */
 .esquema-caja { margin-top: .6rem; border-radius: var(--radio-chico); border: 1px solid var(--gris-200); background: rgb(var(--tinta-rgb) / .02); padding: .8rem; display: flex; justify-content: center; }
-.esquema-caja svg { width: 100%; max-width: 460px; height: auto; max-height: 360px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.esquema-caja svg { width: 100%; max-width: 460px; height: auto; max-height: 360px; touch-action: none; user-select: none; -webkit-user-select: none; }
 /* Zonas invisibles sobre la ilustración: se ven solo al pasar el mouse o al tocarlas */
 .esquema-caja .zona { fill: rgba(0, 0, 0, 0); stroke: none; cursor: pointer; transition: fill .12s; }
 @media (hover: hover) { .esquema-caja .zona:hover { fill: rgba(41, 182, 246, .16); stroke: rgba(41, 130, 200, .6); stroke-width: 3; } }
@@ -459,6 +477,15 @@ details.paso-plegable:not([open]) > summary::after { transform: rotate(-90deg); 
 .esquema-caja, html[data-tema="oscuro"] .esquema-caja { background: #fff; border-color: var(--gris-200); }
 .esquema-caja svg[aria-label$="Techo"] { max-height: 520px; }
 .esquema-caja .marca { cursor: pointer; }
+/* Lo que se dibuja con el dedo sobre el vehículo (círculo = abolladura, X o raya = rayón) */
+.esquema-caja .trazo { fill: none; stroke: #e10600; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; opacity: .85; }
+.ayuda-gestos { margin: 0 0 .5rem; font-size: .86rem; }
+.dano-rapido { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .5rem; padding: .6rem .7rem; border-radius: var(--radio-chico); background: var(--acento-suave); border: 1px solid color-mix(in srgb, var(--acento) 35%, transparent); }
+.dano-rapido[hidden] { display: none; }
+.dano-rapido .acciones { margin: 0; }
+.dano-rapido .btn.btn-chico { min-height: 44px; }
+.campo .dano-rapido label.btn { font-size: inherit; }
+.campo .dano-rapido label.btn-negro { color: var(--fondo); }
 .lista-danos { margin: .6rem 0 0; padding-left: 1.2rem; font-size: .9rem; line-height: 1.6; }
 .lista-danos li { cursor: pointer; list-style: none; margin-left: -1.2rem; padding: .2rem 0; }
 .lista-danos li b { color: #e10600; margin-right: .2rem; }
@@ -634,3 +661,130 @@ html[data-vista="celular"] .menu .menu-mas.activa { color: var(--acento-texto); 
 /* La hoja de impresión no ensancha la pantalla en celulares angostos */
 .hoja { overflow-x: auto; }
 @media print { .hoja { overflow: visible; } }
+
+/* ===================== ACABADO PREMIUM (familia Ordenaíto) =====================
+   Mismo criterio que las otras apps: tarjetas con profundidad en capas, bordes nítidos de 1.5 px,
+   esquinas amplias y brillo interior. Todo es CSS y SVG: se ve nítido en cualquier pantalla. Botones planos (estilo Menta). */
+:root {
+  --radio: 22px;
+  --radio-chico: 13px;
+  --sombra: 0 0 0 1px rgb(255 255 255 / .03), 0 10px 22px -8px rgb(0 0 0 / .65), 0 28px 52px -22px rgb(0 0 0 / .8);
+  --sombra-s: 0 0 0 1px rgb(255 255 255 / .03), 0 8px 16px -8px rgb(0 0 0 / .7);
+  --brillo-i: inset 0 1px 0 rgb(255 255 255 / .06);
+  --fondo: color-mix(in srgb, var(--acento) 5%, #0a0c0e);
+  --sup: color-mix(in srgb, var(--acento) 7%, #14171b);
+  --sup-2: color-mix(in srgb, var(--acento) 9%, #1b1f25);
+  --vidrio-borde: color-mix(in srgb, var(--acento) 22%, #262b33);
+  --modal-bg: var(--sup);
+}
+html[data-tema="claro"] {
+  --sombra: 0 1px 2px rgb(14 34 32 / .06), 0 8px 18px -6px rgb(14 34 32 / .12), 0 26px 48px -20px rgb(var(--acento-rgb) / .26);
+  --sombra-s: 0 1px 2px rgb(14 34 32 / .07), 0 8px 16px -8px rgb(14 34 32 / .16);
+  --brillo-i: inset 0 1px 0 rgb(255 255 255 / .9);
+  --fondo: color-mix(in srgb, var(--acento) 7%, #fff);
+  --sup: #ffffff;
+  --sup-2: color-mix(in srgb, var(--acento) 4%, #f4f6f7);
+  --vidrio-borde: color-mix(in srgb, var(--acento) 20%, #dfe4e8);
+  --modal-bg: #fff;
+}
+body { font-size: 15.5px; }
+h1 { font-size: 1.62rem; font-weight: 800; letter-spacing: -.03em; }
+h2 { font-weight: 700; }
+
+.tarjeta, .kpi, .modal { border-width: 1.5px; box-shadow: var(--sombra), var(--brillo-i); }
+.columna { border-width: 1.5px; box-shadow: none; }
+.ot-mini, .cita, .ot-fila { border-width: 1.5px; box-shadow: var(--sombra-s), var(--brillo-i); }
+.ot-mini:hover, .ot-fila:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--acento) 45%, var(--vidrio-borde)); }
+.tarjeta { padding: 1.25rem; }
+.menu { border-width: 1.5px; border-radius: 24px; box-shadow: var(--sombra); }
+html[data-vista="pc"] .menu, html[data-vista="tablet"] .menu { border-radius: var(--radio); }
+.barra { box-shadow: 0 1px 0 var(--vidrio-borde), 0 10px 24px -18px rgb(var(--acento-rgb) / .5); }
+
+.kpi { padding: 1.1rem 1.15rem 1.05rem; }
+.kpi-ico { width: 38px; height: 38px; border-radius: 12px; margin-bottom: .7rem; }
+.kpi-ico .ico { width: 21px; height: 21px; }
+.kpi .num { font-size: 1.85rem; font-weight: 800; }
+.kpi .eti { font-size: .85rem; }
+
+.btn { border-width: 1.5px; font-weight: 650; }
+.btn-rojo, .btn-verde, .btn-negro, .btn-celeste { box-shadow: 0 1px 2px rgb(0 0 0 / .12), inset 0 1px 0 rgb(255 255 255 / .18); }
+input, select, textarea { border-width: 1.5px; border-color: var(--vidrio-borde); }
+.chip { padding: .24rem .7rem; letter-spacing: .01em; }
+.marca img, .marca-ini { border-radius: 11px; box-shadow: var(--sombra-s); }
+.pestanas { border-width: 1.5px; box-shadow: var(--sombra-s); }
+.barra-guardar { box-shadow: var(--sombra) !important; border-width: 1.5px !important; }
+
+/* Encabezado destacado ("hero" del estilo Menta): tarjeta blanca con borde del color del taller */
+.hero { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .8rem;
+  padding: 1.25rem 1.3rem; margin-bottom: 1.1rem; border-radius: var(--radio); background: var(--sup);
+  border: 1.5px solid color-mix(in srgb, var(--acento) 38%, var(--vidrio-borde)); box-shadow: var(--sombra), var(--brillo-i); }
+.hero h1 { margin: .45rem 0 .15rem; }
+.hero p { margin: 0; color: var(--gris-600); }
+.hero p::first-letter { text-transform: uppercase; }
+.hero .eyebrow { display: inline-block; padding: .22rem .7rem; border-radius: 99px; background: var(--acento-suave); color: var(--acento-texto); font-size: .72rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.hero .hero-dato { text-align: right; }
+.hero .hero-dato b { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.hero .hero-dato span { color: var(--gris-600); font-size: .82rem; }
+
+/* Detalles a 390 px (revisión de Publicidad, 08-12-2026) */
+.ot-fila-1 b { min-width: 0; overflow-wrap: anywhere; }
+div.ot-fila { cursor: default; }
+.pestanas button { min-width: 0; padding: .4rem .2rem; }
+@media (max-width: 480px) {
+  .pestanas { gap: .2rem; padding: .25rem; }
+  .pestanas button { font-size: .82rem; letter-spacing: -.01em; }
+  .pestanas button span { display: none; }
+}
+
+/* Bitácora del vehículo y esquema de la moto */
+.bitacora { list-style: none; margin: 1rem 0 0; padding: 0; }
+.bitacora li { padding: .8rem 0; border-top: 1px solid var(--gris-200); }
+.bitacora li:first-child { border-top: 0; padding-top: .2rem; }
+.bitacora p { margin: .4rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bit-cab, .bit-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .7rem; }
+.bit-cab .muted, .bit-pie .muted { font-size: .82rem; }
+.esquema-caja svg[data-vista="moto-frente"], .esquema-caja svg[data-vista="moto-atras"] { max-height: 520px; }
+.esquema-caja svg[data-vista="moto-izquierda"], .esquema-caja svg[data-vista="moto-derecha"] { max-height: 420px; }
+
+/* ---- Dibujos de la ayuda (js/ayuda-dibujos.js): vectoriales, con los colores del tema y del taller ---- */
+.ayuda-figura { margin: .2rem 0 1rem; padding: .6rem .3rem; border-radius: var(--radio-chico); background: rgb(var(--tinta-rgb) / .04); border: 1px solid rgb(var(--tinta-rgb) / .09); }
+.ayuda-figura figcaption { margin-top: .45rem; text-align: center; font-size: .86rem; color: var(--gris-600); }
+.ayuda-dibujo { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; font-family: inherit; }
+.ayuda-dibujo text { font-size: 12px; fill: var(--texto); }
+.ayuda-dibujo .ad-chico { font-size: 10.5px; }
+.ayuda-dibujo .ad-fuerte { font-weight: 700; }
+.ayuda-dibujo .ad-suave { fill: var(--gris-600); }
+.ayuda-dibujo .ad-link { font-size: 10.5px; fill: var(--acento-texto); text-decoration: underline; }
+.ayuda-dibujo .ad-borde { fill: var(--sup-2); stroke: var(--gris-400); stroke-width: 1.5; }
+.ayuda-dibujo .ad-pantalla, .ayuda-dibujo .ad-lista { fill: var(--sup); stroke: rgb(var(--tinta-rgb) / .14); }
+.ayuda-dibujo .ad-globo { fill: var(--sup); stroke: var(--gris-400); stroke-width: 1.2; }
+.ayuda-dibujo .ad-campo { fill: var(--sup); stroke: var(--gris-400); }
+.ayuda-dibujo .ad-campo.ad-activo { stroke: var(--acento); stroke-width: 1.8; }
+.ayuda-dibujo .ad-elegido { fill: var(--acento-suave); }
+.ayuda-dibujo .ad-raya { stroke: rgb(var(--tinta-rgb) / .14); fill: none; }
+.ayuda-dibujo .ad-boton { fill: var(--acento); }
+.ayuda-dibujo .ad-boton-t { fill: var(--sobre-acento); font-size: 10.5px; font-weight: 700; }
+.ayuda-dibujo .ad-ok { fill: var(--verde); }
+.ayuda-dibujo .ad-visto { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ayuda-dibujo .ad-paso { fill: var(--sup-2); stroke: var(--gris-400); }
+.ayuda-dibujo .ad-paso-actual { fill: var(--sup); stroke: var(--acento); stroke-width: 2.2; }
+.ayuda-dibujo .ad-flecha, .ayuda-dibujo .ad-guia { fill: none; stroke: var(--gris-400); stroke-width: 1.6; stroke-linecap: round; }
+.ayuda-dibujo .ad-guia { stroke-dasharray: 3 3; stroke-width: 1.2; }
+.ayuda-dibujo .ad-punta { fill: var(--gris-400); }
+.ayuda-dibujo .ad-dedo { fill: rgb(var(--acento-rgb) / .28); stroke: var(--acento); stroke-width: 1.5; }
+.ayuda-dibujo .ad-auto { fill: #e5e7eb; stroke: #6b7280; stroke-width: 1.5; stroke-linejoin: round; }
+.ayuda-dibujo .ad-auto-l { fill: #f8fafc; stroke: #6b7280; stroke-width: 1.2; stroke-linejoin: round; }
+.ayuda-dibujo .ad-trazo { fill: none; stroke: #e10600; stroke-width: 3; stroke-linecap: round; }
+.ayuda-dibujo .ad-papel { fill: #fff; stroke: var(--gris-400); }
+.ayuda-dibujo .ad-firma { fill: none; stroke: #111; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ayuda-dibujo .ad-borrar { fill: var(--sup); stroke: var(--rojo); stroke-width: 1.3; }
+.ayuda-dibujo .ad-borrar-t { fill: var(--rojo-texto); font-size: 10.5px; font-weight: 700; }
+
+/* ---- Bodegas: repuestos, insumos y herramientas ---- */
+.bodegas { display: flex; gap: .3rem; padding: .3rem; margin: 0 0 1rem; border-radius: 14px; background: var(--gris-100); }
+.bodegas a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: .3rem .4rem; border-radius: 10px; color: var(--gris-600); font-weight: 650; font-size: .92rem; text-decoration: none; text-align: center; }
+.bodegas a.activa { background: var(--sup); color: var(--texto); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+
+/* ---- Plan Básica: se oculta lo que es de Pro (js/nivel.js pone data-plan en <html>) ---- */
+html[data-plan="basico"] .solo-pro { display: none !important; }
+.lista-pro { margin: .4rem 0 1rem; padding-left: 1.2rem; display: grid; gap: .45rem; }

@@ -19,6 +19,7 @@ const T = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   xCirculo: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
   archivo: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  sobre: '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="m3.500 7.500 8.500 6 8.500-6"/>',
   mensaje: '<path d="M4 5.500h16a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1h-8l-5 3.500V17H4a1 1 0 0 1-1-1V6.500a1 1 0 0 1 1-1z"/>',
   mas: '<path d="M12 5v14M5 12h14"/>',
   flecha: '<path d="m9 6 6 6-6 6"/>',

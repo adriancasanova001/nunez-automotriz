@@ -3,6 +3,7 @@
 // cuando hay conexión, y lo que llega de Supabase se guarda aquí sin volver a la cola.
 import { marcaTaller } from './marca.js';
 import { NOMBRE_BD } from './espacio.js';
+import * as instalacion from './config-nube.js';
 
 const VERSION_BD = 3;
 export const TABLAS = ['ordenes', 'fotos', 'citas', 'servicios', 'tecnicos', 'vehiculos', 'config', 'repuestos'];
@@ -165,4 +166,6 @@ export async function sembrar() {
   for (const [nombre, horas, valor] of servicios) {
     await db.guardar('servicios', { nombre, horas, valor, activo: true });
   }
+  // Demostración: además, datos de ejemplo inventados (solo instalaciones con DEMO = true)
+  if (instalacion.DEMO) await (await import('./ejemplo.js')).sembrarEjemplo(db);
 }

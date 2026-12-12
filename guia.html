@@ -27,7 +27,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/estilos.css?v=21">
+  <link rel="stylesheet" href="css/estilos.css?v=32">
 </head>
 <body class="publica guia">
   <header class="barra">
@@ -46,7 +46,7 @@
     <p class="pie-producto">Taller al Día · Hecho con Ordenaíto</p>
   </main>
   <script type="module">
-    import { TEMAS_AYUDA, htmlTema } from './js/ayuda.js?v=7';
+    import { TEMAS_AYUDA, htmlTema } from './js/ayuda.js?v=14';
     import { marcaInicial } from './js/marca.js';
     marcaInicial();
     document.getElementById('indice').innerHTML = TEMAS_AYUDA.map(t => `<li><a href="#${t.id}">${t.titulo}</a></li>`).join('');

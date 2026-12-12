@@ -8,7 +8,7 @@ export const PRODUCTO = {
   nombre: 'Taller al Día',
   lema: 'Tu taller, ordenaíto.',
   icono: 'img/producto/icono.svg',
-  color: '#0f8f6f',
+  color: '#0f766e',
   firma: 'Hecho con Ordenaíto',
 };
 
@@ -17,10 +17,19 @@ const PILOTO = instalacion.TALLER_PILOTO || null;
 const COLORES_ANTIGUOS = { rojo: '#e10600', celeste: '#0288d1', grafito: '#3f3f46', verde: '#16a34a', naranjo: '#ea580c', morado: '#7c3aed' };
 export const COLORES_SUGERIDOS = [
   { nombre: 'Rojo', color: '#e10600' }, { nombre: 'Naranjo', color: '#ea580c' }, { nombre: 'Ámbar', color: '#d97706' },
-  { nombre: 'Verde', color: '#15803d' }, { nombre: 'Esmeralda', color: '#0f8f6f' }, { nombre: 'Celeste', color: '#0284c7' },
+  { nombre: 'Verde', color: '#15803d' }, { nombre: 'Esmeralda', color: '#0f766e' }, { nombre: 'Celeste', color: '#0284c7' },
   { nombre: 'Azul', color: '#2563eb' }, { nombre: 'Morado', color: '#7c3aed' }, { nombre: 'Grafito', color: '#3f3f46' },
 ];
 const CLAVE_CACHE = clave('marca');
+
+// Un logo solo puede ser una imagen incrustada (la que sube el taller) o un archivo propio de la app.
+// Nunca una dirección externa ni texto con comillas: el valor llega desde la base y se escribe en el HTML.
+export function logoSeguro(v) {
+  if (typeof v !== 'string' || v.length > 400000) return '';
+  if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) return v;
+  if (/^img\/[\w-]+(\/[\w-]+)*\.(png|jpe?g|webp|svg)$/.test(v)) return v;
+  return '';
+}
 
 const esHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
 export function hexARgb(hex) {
@@ -42,12 +51,13 @@ export function marcaTaller(config) {
     try { antiguo = COLORES_ANTIGUOS[localStorage.getItem(clave('acento'))] || ''; } catch { /* sin almacenamiento */ }
     color = antiguo || (esHex(PILOTO?.color) ? PILOTO.color : PRODUCTO.color);
   }
+  const propio = logoSeguro(config?.logo);
   return {
     nombre,
     lema: config?.lema || '',
-    logo: config?.logo || PILOTO?.logo || '',              // cuadrado chico (barra superior)
-    logoGrande: config?.logo || PILOTO?.logoGrande || PILOTO?.logo || '',   // pantalla de entrada
-    logoDoc: config?.logo || PILOTO?.logoDoc || PILOTO?.logo || '',         // PDF e impresión (fondo blanco)
+    logo: propio || logoSeguro(PILOTO?.logo),                                                  // cuadrado chico (barra superior)
+    logoGrande: propio || logoSeguro(PILOTO?.logoGrande) || logoSeguro(PILOTO?.logo),         // pantalla de entrada
+    logoDoc: propio || logoSeguro(PILOTO?.logoDoc) || logoSeguro(PILOTO?.logo),               // PDF e impresión (fondo blanco)
     color,
     iniciales: iniciales(nombre),
   };

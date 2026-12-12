@@ -88,11 +88,93 @@ export const VISTAS_AUTO = [
   { id: 'techo', nombre: 'Techo', img: 'img/auto/techo.jpg', ancho: 560, alto: 1139, piezas: TECHO },
 ];
 
+// ---------- Moto (ilustraciones en img/moto/*.jpg; mismas reglas que el auto) ----------
+const MOTO_LADO = [
+  { id: 'rueda-del', nombre: 'Rueda delantera', circulo: [188, 548, 170] },
+  { id: 'rueda-tras', nombre: 'Rueda trasera', circulo: [945, 560, 165] },
+  { id: 'freno-del', nombre: 'Freno delantero (disco)', circulo: [165, 555, 60] },
+  { id: 'cadena', nombre: 'Cadena y transmisión', pts: '700,495 900,545 1000,555 1000,610 880,612 700,540' },
+  { id: 'guardabarros-del', nombre: 'Guardabarros delantero', pts: '100,385 180,360 290,375 360,440 365,510 330,500 280,410 170,395 110,410' },
+  { id: 'horquilla', nombre: 'Horquilla / suspensión delantera', pts: '300,215 348,225 225,560 180,552' },
+  { id: 'motor', nombre: 'Motor', pts: '430,345 590,345 600,410 662,470 652,560 470,560 420,470' },
+  { id: 'escape', nombre: 'Tubo de escape', pts: '400,440 440,440 452,588 640,598 900,498 945,510 940,545 720,612 620,622 420,612' },
+  { id: 'posapies', nombre: 'Posapiés y pedales', pts: '585,545 662,560 652,618 585,602' },
+  { id: 'tapa-lateral', nombre: 'Tapa lateral', pts: '590,345 760,355 800,370 700,440 600,410' },
+  { id: 'amortiguador', nombre: 'Amortiguador trasero', pts: '828,355 872,360 922,470 885,486' },
+  { id: 'estanque', nombre: 'Estanque', pts: '385,225 480,205 640,215 670,300 660,340 540,335 400,330 380,280' },
+  { id: 'asiento', nombre: 'Asiento', pts: '660,290 760,255 1020,225 1040,245 880,330 740,350 690,345' },
+  { id: 'colin', nombre: 'Colín / tapa trasera', pts: '880,330 1040,245 1085,242 1090,300 900,346' },
+  { id: 'luz-tras', nombre: 'Luz trasera', pts: '1085,240 1128,242 1128,292 1090,292' },
+  { id: 'intermitente-tras', nombre: 'Intermitente trasero', circulo: [1085, 325, 26] },
+  { id: 'portapatente', nombre: 'Guardabarros trasero / portapatente', pts: '1105,345 1125,338 1168,462 1142,472' },
+  { id: 'tablero', nombre: 'Tablero / instrumentos', pts: '278,148 350,140 362,200 292,208' },
+  { id: 'foco', nombre: 'Foco delantero', circulo: [258, 245, 55] },
+  { id: 'intermitente-del', nombre: 'Intermitente delantero', circulo: [305, 253, 24] },
+  { id: 'manillar', nombre: 'Manillar y mandos', pts: '360,132 500,142 500,186 360,182' },
+  { id: 'espejo', nombre: 'Espejo', pts: '372,62 482,30 482,120 382,130' },
+];
+const MOTO_FRENTE = [
+  { id: 'motor-frente', nombre: 'Motor / radiador', pts: '205,440 495,440 495,640 205,640' },
+  { id: 'estanque-der', nombre: 'Estanque (lado derecho)', pts: '200,262 275,250 275,440 205,420' },
+  { id: 'estanque-izq', nombre: 'Estanque (lado izquierdo)', pts: '425,250 500,262 495,420 425,440' },
+  { id: 'rueda-del', nombre: 'Rueda delantera', pts: '295,560 405,560 410,960 350,1028 290,960' },
+  { id: 'horquilla-der', nombre: 'Horquilla derecha', pts: '248,250 292,250 292,800 245,800' },
+  { id: 'horquilla-izq', nombre: 'Horquilla izquierda', pts: '408,250 452,250 455,800 408,800' },
+  { id: 'guardabarros-del', nombre: 'Guardabarros delantero', pts: '262,520 350,495 440,520 440,640 400,600 300,600 262,640' },
+  { id: 'posapies-der', nombre: 'Posapiés derecho', pts: '138,680 215,685 215,742 138,732' },
+  { id: 'posapies-izq', nombre: 'Posapiés izquierdo', pts: '485,685 562,680 562,732 485,742' },
+  { id: 'tablero', nombre: 'Tablero / cúpula', pts: '285,165 415,165 420,235 280,235' },
+  { id: 'manillar-der', nombre: 'Manillar y mandos derechos', pts: '50,175 252,165 257,232 50,237' },
+  { id: 'manillar-izq', nombre: 'Manillar y mandos izquierdos', pts: '448,165 650,175 650,237 443,232' },
+  { id: 'espejo-der', nombre: 'Espejo derecho', pts: '42,42 152,42 218,150 190,162 58,118' },
+  { id: 'espejo-izq', nombre: 'Espejo izquierdo', pts: '548,42 658,42 642,118 510,162 482,150' },
+  { id: 'foco', nombre: 'Foco delantero', circulo: [350, 315, 78] },
+  { id: 'intermitente-der', nombre: 'Intermitente delantero derecho', circulo: [197, 322, 36] },
+  { id: 'intermitente-izq', nombre: 'Intermitente delantero izquierdo', circulo: [503, 322, 36] },
+];
+const MOTO_ATRAS = [
+  { id: 'rueda-tras', nombre: 'Rueda trasera', pts: '285,740 415,740 425,1080 350,1150 280,1080' },
+  { id: 'cadena', nombre: 'Cadena y transmisión', pts: '243,760 282,760 282,942 243,942' },
+  { id: 'escape', nombre: 'Tubo de escape', pts: '488,730 596,724 602,850 520,892 474,860' },
+  { id: 'amortiguador-izq', nombre: 'Amortiguador izquierdo', pts: '212,580 262,580 262,722 212,722' },
+  { id: 'amortiguador-der', nombre: 'Amortiguador derecho', pts: '438,580 488,580 488,722 438,722' },
+  { id: 'posapies-izq', nombre: 'Posapiés izquierdo', pts: '110,698 192,698 192,742 110,742' },
+  { id: 'posapies-der', nombre: 'Posapiés derecho', pts: '508,690 592,694 592,738 508,738' },
+  { id: 'guardabarros-tras', nombre: 'Guardabarros trasero', pts: '280,630 420,630 396,730 350,762 304,730' },
+  { id: 'colin-izq', nombre: 'Colín izquierdo', pts: '188,410 275,400 275,560 214,576' },
+  { id: 'colin-der', nombre: 'Colín derecho', pts: '425,400 512,410 486,576 425,560' },
+  { id: 'patente', nombre: 'Patente / portapatente', pts: '260,525 440,525 440,632 260,632' },
+  { id: 'estanque', nombre: 'Estanque', pts: '225,240 475,240 480,318 220,318' },
+  { id: 'asiento', nombre: 'Asiento', pts: '203,318 497,318 502,400 198,400' },
+  { id: 'luz-tras', nombre: 'Luz trasera', pts: '273,383 422,383 422,452 273,452' },
+  { id: 'intermitente-izq', nombre: 'Intermitente trasero izquierdo', circulo: [172, 465, 42] },
+  { id: 'intermitente-der', nombre: 'Intermitente trasero derecho', circulo: [522, 463, 42] },
+  { id: 'tablero', nombre: 'Tablero / instrumentos', pts: '275,150 425,150 430,215 270,215' },
+  { id: 'manillar-izq', nombre: 'Manillar y mandos izquierdos', pts: '52,180 218,175 222,237 58,242' },
+  { id: 'manillar-der', nombre: 'Manillar y mandos derechos', pts: '482,175 648,180 642,242 478,237' },
+  { id: 'espejo-izq', nombre: 'Espejo izquierdo', pts: '52,48 162,58 222,150 196,166 58,118' },
+  { id: 'espejo-der', nombre: 'Espejo derecho', pts: '538,58 648,48 642,118 504,166 478,150' },
+];
+const MOTO_LADO_DER = MOTO_LADO.map(p => p.circulo ? { ...p, circulo: [1200 - p.circulo[0], p.circulo[1], p.circulo[2]] } : { ...p, pts: espejarPts(p.pts, 1200) });
+
+export const VISTAS_MOTO = [
+  { id: 'moto-frente', nombre: 'Frente', img: 'img/moto/frente.jpg', ancho: 700, alto: 1078, piezas: MOTO_FRENTE, etiquetas: ['Der.', 'Izq.'] },
+  { id: 'moto-izquierda', nombre: 'Lado izquierdo', img: 'img/moto/lado.jpg', ancho: 1200, alto: 790, piezas: MOTO_LADO },
+  { id: 'moto-derecha', nombre: 'Lado derecho', img: 'img/moto/lado-der.jpg', ancho: 1200, alto: 790, piezas: MOTO_LADO_DER },
+  { id: 'moto-atras', nombre: 'Atrás', img: 'img/moto/atras.jpg', ancho: 700, alto: 1214, piezas: MOTO_ATRAS, etiquetas: ['Izq.', 'Der.'] },
+];
+
+// Tipos de vehículo que atiende el taller. La orden guarda el suyo en o.vehiculo.tipo ('auto' si no dice nada).
+export const TIPOS_VEHICULO = [{ id: 'auto', nombre: 'Auto' }, { id: 'moto', nombre: 'Moto' }];
+export const TODAS_LAS_VISTAS = [...VISTAS_AUTO, ...VISTAS_MOTO];
+export const vistasDe = tipo => (tipo === 'moto' ? VISTAS_MOTO : VISTAS_AUTO);
+const vistaPorId = id => TODAS_LAS_VISTAS.find(x => x.id === id);
+
 const radioMarca = v => Math.round(Math.max(v.ancho, v.alto) * 0.02);
 
 // SVG interactivo de una vista: ilustración de fondo + zonas tocables + marcas numeradas
 export function svgVista(vista, danos, { numeros = null, resaltar = null } = {}) {
-  const v = VISTAS_AUTO.find(x => x.id === vista);
+  const v = vistaPorId(vista);
   const r = radioMarca(v);
   const zonas = v.piezas.map(p => {
     const attrs = `data-zona="${p.id}" class="zona${p.id === resaltar ? ' zona-activa' : ''}"`;
@@ -106,24 +188,24 @@ export function svgVista(vista, danos, { numeros = null, resaltar = null } = {})
       <circle r="${r}" fill="#e10600" stroke="#fff" stroke-width="${r * 0.22}"/>
       <text text-anchor="middle" dy="${r * 0.38}" font-size="${r * 1.1}" font-weight="700" font-family="Arial, sans-serif" fill="#fff">${numeros ? numeros.get(d.id) : ''}</text></g>`).join('');
   const etq = v.etiquetas ? `<text x="${v.ancho * 0.02}" y="${v.alto * 0.97}" font-size="${v.ancho * 0.03}" font-family="Arial, sans-serif" fill="#6b7280">${v.etiquetas[0]}</text><text x="${v.ancho * 0.98}" y="${v.alto * 0.97}" text-anchor="end" font-size="${v.ancho * 0.03}" font-family="Arial, sans-serif" fill="#6b7280">${v.etiquetas[1]}</text>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v.ancho} ${v.alto}" class="esquema-auto" role="img" aria-label="Vehículo: ${esc(v.nombre)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v.ancho} ${v.alto}" class="esquema-auto" data-vista="${v.id}" role="img" aria-label="Vehículo: ${esc(v.nombre)}">
     <image href="${v.img}" x="0" y="0" width="${v.ancho}" height="${v.alto}" pointer-events="none"/>${zonas}${etq}${marcas}</svg>`;
 }
 
 function nombrePieza(vista, zona) {
-  const v = VISTAS_AUTO.find(x => x.id === vista);
+  const v = vistaPorId(vista);
   return v?.piezas.find(p => p.id === zona)?.nombre || 'Carrocería';
 }
 
 export function numerarDanos(danos) {
-  const orden = VISTAS_AUTO.map(v => v.id);
+  const orden = TODAS_LAS_VISTAS.map(v => v.id);
   const lista = [...danos].sort((a, b) => orden.indexOf(a.vista) - orden.indexOf(b.vista) || (a.creado || '').localeCompare(b.creado || ''));
   return { lista, numeros: new Map(lista.map((d, i) => [d.id, i + 1])) };
 }
 
 export function textoDano(d) {
   const t = TIPOS_DANO.find(x => x.id === d.tipo);
-  return `${d.pieza} (${VISTAS_AUTO.find(v => v.id === d.vista)?.nombre.toLowerCase()}): ${t?.nombre || 'Daño'}${d.nota ? ' · ' + d.nota : ''}`;
+  return `${d.pieza} (${vistaPorId(d.vista)?.nombre.toLowerCase()}): ${t?.nombre || 'Daño'}${d.nota ? ' · ' + d.nota : ''}`;
 }
 
 // Imagen JPEG de una vista con sus marcas (para el PDF): se dibuja la ilustración y encima los círculos numerados
@@ -136,7 +218,7 @@ function cargarImagen(src) {
 }
 
 export async function pngVista(vista, danos, numeros) {
-  const v = VISTAS_AUTO.find(x => x.id === vista);
+  const v = vistaPorId(vista);
   let img;
   try { img = await cargarImagen(v.img); } catch { return null; }
   const escala = Math.min(1, 900 / Math.max(v.ancho, v.alto));
@@ -161,14 +243,17 @@ export async function pngVista(vista, danos, numeros) {
 export function montarDanos(cont, o, guardar, alCambiarFotos) {
   o.recepcion = o.recepcion || {};
   o.recepcion.danos = o.recepcion.danos || [];
-  let vista = 'frente';
+  const vistas = vistasDe(o.vehiculo?.tipo);
+  let vista = vistas[0].id;
 
   cont.innerHTML = `
-    <div class="campo"><label>Daños del vehículo <span class="muted">· toca la pieza dañada en el dibujo</span></label>
+    <div class="campo"><label>Daños del vehículo</label>
+      <p class="muted ayuda-gestos">Dibuja con el dedo sobre la pieza: una <b>raya</b> = rayón · una <b>X</b> = abolladura. O <b>toca</b> la pieza para elegir otro tipo de daño.</p>
       <div class="segmentos" id="vistas-auto" role="tablist" aria-label="Vista del vehículo">
-        ${VISTAS_AUTO.map(v => `<label><input type="radio" name="vista-auto" value="${v.id}" ${v.id === vista ? 'checked' : ''}><span>${v.nombre} <b class="cuenta-vista" data-cuenta="${v.id}"></b></span></label>`).join('')}
+        ${vistas.map(v => `<label><input type="radio" name="vista-auto" value="${v.id}" ${v.id === vista ? 'checked' : ''}><span>${v.nombre} <b class="cuenta-vista" data-cuenta="${v.id}"></b></span></label>`).join('')}
       </div>
       <div class="esquema-caja" id="esquema"></div>
+      <div class="dano-rapido" id="dano-rapido" hidden></div>
       <ol class="lista-danos" id="lista-danos"></ol>
     </div>`;
 
@@ -183,7 +268,7 @@ export function montarDanos(cont, o, guardar, alCambiarFotos) {
     caja.innerHTML = svgVista(vista, marcas, { numeros, resaltar: provisional?.zona });
     lista.innerHTML = ordenados.length ? ordenados.map(d => `<li data-editar="${d.id}"><b>${numeros.get(d.id)}.</b> ${esc(textoDano(d))}${d.fotoId ? ' ' + ico('camara') : ''}</li>`).join('')
       : '<li class="muted" style="list-style:none;margin-left:-1.2rem">Sin daños marcados.</li>';
-    for (const v of VISTAS_AUTO) {
+    for (const v of vistas) {
       const n = o.recepcion.danos.filter(d => d.vista === v.id).length;
       cont.querySelector(`[data-cuenta="${v.id}"]`).textContent = n ? `(${n})` : '';
     }
@@ -197,6 +282,7 @@ export function montarDanos(cont, o, guardar, alCambiarFotos) {
         <div class="campo"><label for="d-nota">Detalle (opcional)</label><input id="d-nota" name="nota" value="${esc(d.nota || '')}" placeholder="Ej: rayón de 10 cm, abolladura leve"></div>
         <div class="acciones" style="margin-bottom:.6rem">
           <label class="btn btn-negro btn-chico">${ico('camara')} ${d.fotoId ? 'Cambiar foto' : 'Foto de este daño'}<input type="file" accept="image/*" capture="environment" class="oculto" id="d-foto"></label>
+          <label class="btn btn-chico">${ico('imagen')} Desde galería<input type="file" accept="image/*" class="oculto" id="d-galeria"></label>
           <span class="muted" id="d-foto-estado">${d.fotoId ? 'Tiene foto' : ''}</span>
         </div>
         <div class="acciones">
@@ -205,7 +291,7 @@ export function montarDanos(cont, o, guardar, alCambiarFotos) {
         </div>
       </form>`, { onCerrar: () => pintar() });
     let fotoNueva = null;
-    m.querySelector('#d-foto').addEventListener('change', async ev => {
+    for (const inp of m.querySelectorAll('#d-foto, #d-galeria')) inp.addEventListener('change', async ev => {
       const archivo = ev.target.files[0];
       if (!archivo) return;
       m.querySelector('#d-foto-estado').textContent = 'Procesando…';
@@ -217,12 +303,7 @@ export function montarDanos(cont, o, guardar, alCambiarFotos) {
       const fd = new FormData(ev.target);
       d.tipo = fd.get('tipo') || 'otro';
       d.nota = String(fd.get('nota') || '').trim();
-      if (fotoNueva) {
-        const tipoNombre = TIPOS_DANO.find(t => t.id === d.tipo)?.nombre || 'Daño';
-        const f = await db.guardar('fotos', { ordenId: o.id, datos: fotoNueva, fecha: new Date().toISOString(), etapa: o.etapa, nota: `${d.pieza}: ${tipoNombre}` });
-        d.fotoId = f.id;
-        alCambiarFotos?.();
-      }
+      if (fotoNueva) await guardarFotoDano(d, fotoNueva);
       if (nuevo) o.recepcion.danos.push(d);
       await guardar();
       m.cerrar(); pintar();
@@ -235,8 +316,123 @@ export function montarDanos(cont, o, guardar, alCambiarFotos) {
     });
   };
 
+  // ---------- Marcar dibujando con el dedo: una raya = rayón; una X (dos rayas que se cruzan) = abolladura ----------
+  // Un círculo también se toma como abolladura. Cualquier otro dibujo abre la ventana para elegir a mano.
+  const rapido = cont.querySelector('#dano-rapido');
+  const aSvg = (x, y) => { const svg = caja.querySelector('svg'); const pt = svg.createSVGPoint(); pt.x = x; pt.y = y; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
+  const guardarFotoDano = async (d, datos) => {
+    const tipoNombre = TIPOS_DANO.find(t => t.id === d.tipo)?.nombre || 'Daño';
+    const f = await db.guardar('fotos', { ordenId: o.id, datos, fecha: new Date().toISOString(), etapa: o.etapa, nota: `${d.pieza}: ${tipoNombre}` });
+    d.fotoId = f.id;
+    alCambiarFotos?.();
+  };
+  // Barra bajo el dibujo con lo recién marcado: foto del daño al tiro, o cambiarlo si no era eso
+  const mostrarRapido = d => {
+    const tipoNombre = TIPOS_DANO.find(t => t.id === d.tipo)?.nombre || 'Daño';
+    rapido.hidden = false;
+    rapido.innerHTML = `<span>✓ <b>${esc(tipoNombre)}</b> en ${esc(d.pieza)}${d.fotoId ? ' · con foto' : ''}</span>
+      <span class="acciones">
+        <label class="btn btn-negro btn-chico">${ico('camara')} ${d.fotoId ? 'Cambiar foto' : 'Foto del daño'}<input type="file" accept="image/*" capture="environment" class="oculto"></label>
+        <label class="btn btn-chico">${ico('imagen')} Desde galería<input type="file" accept="image/*" class="oculto"></label>
+        <button class="btn btn-chico" type="button" data-cambiar>Cambiar o quitar</button>
+      </span>`;
+    for (const inp of rapido.querySelectorAll('input')) inp.addEventListener('change', async ev => {
+      const archivo = ev.target.files[0];
+      if (!archivo) return;
+      try { await guardarFotoDano(d, await comprimirFoto(archivo)); await guardar(); pintar(); mostrarRapido(d); aviso('Foto del daño guardada'); }
+      catch { aviso('No se pudo leer la foto', 'error'); }
+    });
+    rapido.querySelector('[data-cambiar]').addEventListener('click', () => { rapido.hidden = true; editar(d); });
+  };
+
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const largo = t => t.reduce((s, p, i) => s + (i ? dist(p, t[i - 1]) : 0), 0);
+  const marco = t => { const xs = t.map(p => p.x), ys = t.map(p => p.y); const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); return { x0, x1, y0, y1, an: x1 - x0, al: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; };
+  const esCirculo = t => { const m = marco(t), d = Math.max(m.an, m.al); return d >= 24 && Math.min(m.an, m.al) > 0.4 * d && dist(t[0], t.at(-1)) < 0.5 * d && largo(t) > 2.2 * d; };
+  const seTocan = (a, b) => { const m = marco(a), n = marco(b), g = 12; return m.x0 - g <= n.x1 && n.x0 - g <= m.x1 && m.y0 - g <= n.y1 && n.y0 - g <= m.y1; };
+  const esRaya = t => dist(t[0], t.at(-1)) >= 18 && largo(t) < 1.4 * dist(t[0], t.at(-1));
+
+  let trazos = [], trazo = null, modo = null, espera = null, saltarClick = false;
+  const borrarTrazos = () => { caja.querySelectorAll('.trazo').forEach(n => n.remove()); };
+  const dibujarTrazo = t => {
+    const svg = caja.querySelector('svg');
+    let linea = svg.querySelector('.trazo[data-vivo]');
+    if (!linea) {
+      linea = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      linea.setAttribute('class', 'trazo'); linea.setAttribute('data-vivo', '');
+      linea.setAttribute('stroke-width', radioMarca(vistaPorId(vista)) * 0.3);
+      svg.appendChild(linea);
+    }
+    linea.setAttribute('points', t.map(p => { const q = aSvg(p.x, p.y); return `${Math.round(q.x)},${Math.round(q.y)}`; }).join(' '));
+  };
+  const resolver = async () => {
+    clearTimeout(espera);
+    const ts = trazos; trazos = [];
+    if (!ts.length) return;
+    let tipo = null;
+    if (ts.length === 1 && esCirculo(ts[0])) tipo = 'abolladura';
+    else if (ts.length === 1 && esRaya(ts[0])) tipo = 'rayon';
+    else if (ts.length === 2 && ts.every(esRaya)) tipo = 'abolladura';
+    const m = marco(ts.flat());
+    // La pieza que quedó al centro de lo dibujado
+    const zona = document.elementsFromPoint(m.cx, m.cy).find(n => n.matches?.('[data-zona]') && caja.contains(n));
+    if (!zona) { pintar(); aviso('Dibuja sobre una pieza del vehículo'); return; }
+    const p = aSvg(m.cx, m.cy);
+    const nueva = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      vista, zona: zona.dataset.zona, pieza: nombrePieza(vista, zona.dataset.zona),
+      x: Math.round(p.x), y: Math.round(p.y), creado: new Date().toISOString(),
+    };
+    if (!tipo) { pintar(nueva); editar(nueva, true); return; }   // no se entendió el dibujo: se elige a mano
+    nueva.tipo = tipo; nueva.nota = '';
+    o.recepcion.danos.push(nueva);
+    await guardar();
+    pintar(); mostrarRapido(nueva);
+  };
+  caja.addEventListener('pointerdown', ev => {
+    if (!ev.target.closest('svg') || ev.target.closest('[data-marca]') || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    clearTimeout(espera);
+    trazo = [{ x: ev.clientX, y: ev.clientY }];
+    modo = 'indeciso'; saltarClick = false;
+    caja.querySelector('.trazo[data-vivo]')?.removeAttribute('data-vivo');
+  });
+  caja.addEventListener('pointermove', ev => {
+    if (!trazo) return;
+    const antes = trazo.at(-1), p = { x: ev.clientX, y: ev.clientY };
+    if (modo === 'bajar') { window.scrollBy(0, antes.y - p.y); trazo = [p]; return; }
+    trazo.push(p);
+    if (modo === 'indeciso' && largo(trazo) > 40) {
+      // Con el dedo, un movimiento recto hacia arriba o abajo es para moverse por la pantalla, no un daño
+      const recto = Math.max(...trazo.map(q => Math.abs(q.x - trazo[0].x))) < 12;
+      if (ev.pointerType !== 'mouse' && recto && !trazos.length) { modo = 'bajar'; borrarTrazos(); window.scrollBy(0, trazo[0].y - p.y); trazo = [p]; return; }
+      modo = 'dibujo';
+    }
+    if (largo(trazo) > 10) dibujarTrazo(trazo);
+  });
+  const soltar = ev => {
+    if (!trazo) return;
+    const t = trazo, m = modo; trazo = null; modo = null;
+    if (m === 'bajar' || ev.type === 'pointercancel') { borrarTrazos(); trazos = []; return; }
+    if (largo(t) <= 10) { if (trazos.length) espera = setTimeout(resolver, 650); return; }   // fue un toque: lo maneja el "click"
+    saltarClick = true;
+    setTimeout(() => { saltarClick = false; }, 400);
+    // Una segunda raya lejos de la primera no es una X: son dos rayones seguidos. Se guarda el primero y se sigue con este.
+    if (trazos.length === 1 && !seTocan(trazos[0], t)) {
+      clearTimeout(espera);
+      resolver().then(() => { trazos.push(t); espera = setTimeout(resolver, 650); });
+      return;
+    }
+    trazos.push(t);
+    // Un círculo o la segunda raya de la X se resuelven al tiro; con una sola raya se espera un momento por la segunda
+    if (trazos.length >= 2 || esCirculo(t)) resolver(); else espera = setTimeout(resolver, 650);
+  };
+  caja.addEventListener('pointerup', soltar);
+  caja.addEventListener('pointercancel', soltar);
+
   // Tocar el dibujo: sobre una marca la edita; sobre una pieza crea una marca nueva en ese punto
   caja.addEventListener('click', ev => {
+    if (saltarClick) { saltarClick = false; return; }
+    rapido.hidden = true;
     const svg = caja.querySelector('svg');
     const marca = ev.target.closest('[data-marca]');
     if (marca) { editar(o.recepcion.danos.find(d => d.id === marca.dataset.marca)); return; }
@@ -261,6 +457,6 @@ export function montarDanos(cont, o, guardar, alCambiarFotos) {
     cont.querySelector(`input[name="vista-auto"][value="${vista}"]`).checked = true;
     pintar(); editar(d);
   });
-  cont.querySelector('#vistas-auto').addEventListener('change', ev => { vista = ev.target.value; pintar(); });
+  cont.querySelector('#vistas-auto').addEventListener('change', ev => { vista = ev.target.value; rapido.hidden = true; pintar(); });
   pintar();
 }

@@ -4,6 +4,7 @@ import { ico } from '../iconos.js';
 import { ETAPAS, esc, pesos, fecha, hoyISO, totales, duracion } from '../util.js';
 import { pagado } from './orden-extras.js';
 import { mantencionesPorAvisar } from './agenda.js';
+import { esPro } from '../nivel.js';
 
 export async function torre(el, _p, ctx) {
   const [ordenes, citas, tecnicos, repuestos] = await Promise.all([db.todos('ordenes'), db.todos('citas'), db.todos('tecnicos'), db.todos('repuestos')]);
@@ -13,7 +14,7 @@ export async function torre(el, _p, ctx) {
   const atrasadas = activas.filter(o => o.fechaCompromiso && o.fechaCompromiso < hoy && o.etapa !== 'terminado');
   const vuelven = activas.filter(o => o.etapa === 'cliente_rep' && o.fechaRegreso && o.fechaRegreso <= hoy);
   const respuestas = activas.filter(o => o.aprobacion && !o.aprobacion.visto);
-  const stockBajo = repuestos.filter(r => (Number(r.stock) || 0) <= (Number(r.minimo) || 0));
+  const stockBajo = (esPro() ? repuestos : []).filter(r => r.bodega !== 'herramienta' && (Number(r.stock) || 0) <= (Number(r.minimo) || 0));
   const mantenciones = mantencionesPorAvisar(ordenes);
   const porCobrar = ordenes.filter(o => ['terminado', 'facturado'].includes(o.etapa))
     .reduce((s, o) => s + Math.max(0, totales(o, ctx.config).total - pagado(o)), 0);
@@ -35,15 +36,15 @@ export async function torre(el, _p, ctx) {
   };
 
   el.innerHTML = `
-    <div class="cab-vista">
-      <div><h1>Torre de control</h1><p>${new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
+    <div class="hero">
+      <div><span class="eyebrow">${esc(ctx.config?.nombre || 'Mi taller')}</span><h1>Torre de control</h1><p>${new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
     </div>
 
     <div class="kpis">
       <div class="kpi"><i class="kpi-ico">${ico('auto')}</i><div class="num">${activas.length}</div><div class="eti">Vehículos en taller</div></div>
       <div class="kpi k-celeste"><i class="kpi-ico">${ico('calendario')}</i><div class="num">${citasHoy.length}</div><div class="eti">Ingresos agendados hoy</div></div>
       <div class="kpi k-ambar"><i class="kpi-ico">${ico('espera')}</i><div class="num">${activas.filter(o => o.etapa === 'espera_aut').length}</div><div class="eti">Esperan autorización</div></div>
-      <div class="kpi k-verde"><i class="kpi-ico">${ico('checkCirculo')}</i><div class="num">${pesos(porCobrar)}</div><div class="eti">Por cobrar (saldos)</div></div>
+      <div class="kpi k-verde solo-pro"><i class="kpi-ico">${ico('checkCirculo')}</i><div class="num">${pesos(porCobrar)}</div><div class="eti">Por cobrar (saldos)</div></div>
     </div>
 
     ${citasHoy.length || atrasadas.length || vuelven.length || respuestas.length || stockBajo.length || mantenciones.length ? `

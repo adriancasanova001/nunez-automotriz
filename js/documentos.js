@@ -4,7 +4,8 @@ import { db } from './db.js';
 import { marcaTaller, hexARgb, logoParaDocumento } from './marca.js';
 import { descargarFoto } from './nube.js';
 import { etapa, totales, pesos, fecha } from './util.js';
-import { VISTAS_AUTO, numerarDanos, textoDano, pngVista } from './vistas/danos.js';
+import { TODAS_LAS_VISTAS, numerarDanos, textoDano, pngVista } from './vistas/danos.js';
+import { bitacoraCliente, tipoBitacora } from './vistas/bitacora.js';
 
 export const TIPOS_DOC = {
   ingreso: { titulo: 'Orden de ingreso', archivo: 'Orden-de-ingreso' },
@@ -12,7 +13,7 @@ export const TIPOS_DOC = {
   trabajo: { titulo: 'Orden de trabajo', archivo: 'Orden-de-trabajo' },
 };
 
-const CHEQUEOS = { rayones: 'Rayones', abolladuras: 'Abolladuras', vidrios: 'Vidrios trizados', luces: 'Luces malas', tablero: 'Testigos encendidos', radio: 'Radio / pantalla', repuesto: 'Rueda de repuesto', gata: 'Gata y llave', documentos: 'Documentos' };
+const CHEQUEOS = { rayones: 'Rayones', abolladuras: 'Abolladuras', vidrios: 'Vidrios trizados', luces: 'Luces malas', tablero: 'Testigos encendidos', radio: 'Radio / pantalla', repuesto: 'Rueda de repuesto', gata: 'Gata y llave', documentos: 'Documentos', espejos: 'Espejos dañados o faltantes', casco: 'Deja casco', maleta: 'Maleta / top case', herramientas: 'Herramientas' };
 
 // Documento que corresponde según la etapa de la orden
 export function documentoSugerido(o) {
@@ -72,10 +73,6 @@ async function cargarJsPDF() {
   return jsPDFmod.jsPDF || jsPDFmod.default?.jsPDF || jsPDFmod.default;
 }
 
-async function imagenComoDataUrl(url) {
-  const blob = await (await fetch(url)).blob();
-  return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
-}
 
 // Recorta la foto al formato del recuadro (4:3, centrada) y la achica para que el PDF no pese demasiado
 function reducir(dataUrl, anchoFinal = 900, proporcion = 4 / 3, calidad = 0.72) {
@@ -192,7 +189,7 @@ export async function generarPDF(tipo, o, ctx) {
     if (danos.length) {
       tituloSeccion(`Daños marcados (${danos.length})`);
       const { lista, numeros } = numerarDanos(danos);
-      const vistas = VISTAS_AUTO.filter(v => danos.some(d => d.vista === v.id));
+      const vistas = TODAS_LAS_VISTAS.filter(v => danos.some(d => d.vista === v.id));
       // Con pocas vistas, dibujos más grandes para que se vean bien las marcas
       const pocas = vistas.length <= 2;
       const gap = 4, caja = Math.min(pocas ? 82 : 44, (ANCHO - gap * (vistas.length - 1)) / vistas.length), altoCaja = pocas ? 40 : 30;
@@ -216,6 +213,15 @@ export async function generarPDF(tipo, o, ctx) {
   }
 
   // --- Diagnóstico ---
+  // Bitácora: lo que se encontró en el taller y se marcó para mostrar al cliente
+  const hallazgos = tipo !== 'ingreso' ? bitacoraCliente(o) : [];
+  if (hallazgos.length) {
+    tituloSeccion('Hallazgos en el taller');
+    for (const b of hallazgos) {
+      espacio(10);
+      y += texto(`${fecha(b.fecha)} · ${tipoBitacora(b.tipo).nombre}: ${b.texto}`, M, y, { tam: 9.5, ancho: ANCHO }) + 1.5;
+    }
+  }
   if (o.diagnostico && tipo !== 'ingreso') {
     tituloSeccion('Diagnóstico');
     y += texto(o.diagnostico, M, y, { tam: 10, ancho: ANCHO }) + 1;

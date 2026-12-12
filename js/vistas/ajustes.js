@@ -97,6 +97,7 @@ export async function ajustes(el, _p, ctx) {
           <p class="muted" id="info-nube">Revisando…</p>
           <div class="acciones">
             <button class="btn btn-chico" id="b-sync">Sincronizar ahora</button>
+            ${ctx.nube.MODO === 'ordenaito' ? '<button class="btn btn-chico" id="b-vincular">Agregar otro equipo</button>' : ''}
             <button class="btn btn-chico" id="b-salir">Cerrar sesión</button>
           </div>
         </section>` : ''}
@@ -193,7 +194,10 @@ export async function ajustes(el, _p, ctx) {
     const pintarInfo = async () => {
       const s = await ctx.nube.sesion();
       const e = ctx.nube.estado;
-      info.innerHTML = `Sesión: <b>${esc(s?.user?.email || '—')}</b><br>` +
+      const pl = ctx.nube.plan();
+      const TXT_PLAN = { activo: 'Plan activo', gracia: 'Plan vencido: quedan pocos días para regularizar', vencido: 'Plan vencido: solo lectura', suspendido: 'Plan suspendido: solo lectura', cancelado: 'Plan cancelado: solo lectura' };
+      const lineaPlan = pl?.estado ? `<span${pl.estado === 'activo' ? '' : ' style="color:var(--rojo)"'}>${pl.nivel ? 'Plan ' + (pl.nivel === 'basico' ? 'Básica' : 'Pro') + ' · ' : ''}${TXT_PLAN[pl.estado] || ''}${pl.hasta ? ' · pagado hasta el ' + new Date(pl.hasta + 'T12:00').toLocaleDateString('es-CL') : ''}</span><br>` : '';
+      info.innerHTML = `${ctx.nube.MODO === 'ordenaito' ? 'Taller' : 'Sesión'}: <b>${esc(s?.user?.email || '—')}</b><br>` + lineaPlan +
         (e.error ? `<span style="color:var(--rojo)">${esc(e.error)}</span>` :
           e.ultimo ? `Sincronizado a las ${e.ultimo.toLocaleTimeString('es-CL')}` : 'Sincronizando…') +
         (e.pendientes ? `<br>${e.pendientes} cambio(s) por subir` : '');
@@ -201,6 +205,24 @@ export async function ajustes(el, _p, ctx) {
     pintarInfo();
     el.querySelector('#b-sync').addEventListener('click', async () => {
       await ctx.nube.sincronizar(); await pintarInfo(); aviso(ctx.nube.estado.error ? ctx.nube.estado.error : 'Sincronizado', ctx.nube.estado.error ? 'error' : 'ok');
+    });
+    el.querySelector('#b-vincular')?.addEventListener('click', async ev => {
+      ev.target.disabled = true;
+      try {
+        const r = await ctx.nube.vincular();
+        const m = modal('Agregar otro equipo', `
+          <p style="margin-top:0">Abre este link en el otro celular o computador. Sirve <b>una sola vez</b> y vence en 24 horas.</p>
+          <div class="campo"><input id="v-link" type="text" readonly value="${esc(r.link)}"></div>
+          <div class="acciones">
+            <button class="btn btn-rojo" id="v-copiar">Copiar link</button>
+            <a class="btn" id="v-wsp" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Link para activar Taller al Día en tu equipo (sirve una vez, vence en 24 horas): ' + r.link)}">Enviar por WhatsApp</a>
+          </div>
+          <p class="muted">Quien tenga este link entra al taller: mándalo solo a tu equipo. Máximo 10 equipos.</p>`);
+        m.querySelector('#v-copiar').addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(r.link); aviso('Link copiado', 'ok'); } catch { m.querySelector('#v-link').select(); aviso('Mantén presionado el link para copiarlo'); }
+        });
+      } catch (err) { aviso(err.message, 'error'); }
+      ev.target.disabled = false;
     });
     el.querySelector('#b-salir').addEventListener('click', async () => {
       if (!(await confirmar('¿Cerrar sesión en este equipo? Tus datos quedan guardados en la nube.'))) return;
